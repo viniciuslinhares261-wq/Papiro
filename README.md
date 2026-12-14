@@ -56,3 +56,7 @@ Colunas aceitas (com ou sem acento, em qualquer ordem): Livro, Data, Capítulo/p
 ## Imagens nas notas
 
 1. Execute `supabase/fase6.sql` no SQL Editor (depois de `schema.sql`). No modo demonstração as imagens ficam só no navegador.
+
+## Login por usuário e senha
+
+Sem Supabase, o site publicado na Vercel exige login. Defina `PAPIRO_USUARIO` e `PAPIRO_SENHA` (10 caracteres ou mais) em Settings → Environment Variables na Vercel e publique de novo. No seu computador o login só aparece se essas variáveis estiverem no `.env.local`.

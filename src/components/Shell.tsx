@@ -61,6 +61,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!requireLogin);
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(0);
+  const [logado, setLogado] = useState(false); // entrou pela tela de usuário e senha
+  useEffect(() => setLogado(document.cookie.includes("papiro_logado=1")), [path]);
   const configured = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
 
   useEffect(() => {
@@ -120,6 +122,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         {requireLogin && (
           <button className="mt-6 w-full min-h-11 rounded-lg border-2 border-white/40 font-semibold hover:bg-white/10"
             onClick={async () => { await sb().auth.signOut(); router.replace("/login"); }}>Sair</button>
+        )}
+        {logado && (
+          <form method="post" action="/sair">
+            <button className="mt-6 w-full min-h-11 rounded-lg border-2 border-white/40 font-semibold hover:bg-white/10">Sair</button>
+          </form>
         )}
       </nav>
 
