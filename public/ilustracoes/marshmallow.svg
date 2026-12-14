@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="340" viewBox="0 0 640 340" font-family="Georgia, serif" fill="#2b2118">
+<rect width="640" height="340" fill="#faf5e9"/>
+<text x="320" y="48" font-size="30" font-weight="bold" text-anchor="middle">Esperar para ganhar em dobro</text>
+<g stroke="#8a6414" stroke-width="3">
+  <ellipse cx="140" cy="215" rx="100" ry="28" fill="#f1e8d0"/>
+  <ellipse cx="500" cy="215" rx="110" ry="30" fill="#f1e8d0"/>
+  <g fill="#fff">
+    <path d="M112 165 v40 a28 11 0 0 0 56 0 v-40"/><ellipse cx="140" cy="165" rx="28" ry="11"/>
+    <path d="M442 167 v40 a28 11 0 0 0 56 0 v-40"/><ellipse cx="470" cy="167" rx="28" ry="11"/>
+    <path d="M506 167 v40 a28 11 0 0 0 56 0 v-40"/><ellipse cx="534" cy="167" rx="28" ry="11"/>
+  </g>
+</g>
+<path d="M265 185 H370 m-18 -14 l18 14 -18 14" fill="none" stroke="#a8482a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="318" y="160" font-size="24" text-anchor="middle" fill="#a8482a">15 min</text>
+<text x="140" y="286" font-size="26" text-anchor="middle">1 marshmallow</text>
+<text x="500" y="286" font-size="26" text-anchor="middle">2 marshmallows</text>
+<text x="320" y="322" font-size="21" text-anchor="middle" fill="#5b4a39">Quem confiava na promessa se dispunha mais a esperar.</text>
+</svg>
