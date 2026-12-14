@@ -7,6 +7,16 @@ export const dynamic = "force-dynamic";
 /** Só aceita voltar para uma página do próprio site. */
 const destino = (v: unknown) => (typeof v === "string" && /^\/(?![\/\\])[\w\-\/]*$/.test(v) ? v : "/estante");
 
+/** Diz o que falta, sem revelar valores (enquanto não estiver configurado, ninguém consegue entrar). */
+function problema() {
+  const { usuario, senha } = acesso();
+  const faltas = [];
+  if (!usuario) faltas.push("<code>PAPIRO_USUARIO</code> está vazia ou não chegou ao site.");
+  if (!senha) faltas.push("<code>PAPIRO_SENHA</code> está vazia ou não chegou ao site.");
+  else if (senha.length < MINIMO) faltas.push(`<code>PAPIRO_SENHA</code> tem menos de ${MINIMO} caracteres.`);
+  return faltas.join("<br>");
+}
+
 function pagina(de: string, erro: string, configurado: boolean, status = 200) {
   const form = configurado
     ? `<form method="post" action="/entrar">
@@ -15,7 +25,7 @@ function pagina(de: string, erro: string, configurado: boolean, status = 200) {
         <label for="s">Senha</label><input id="s" name="senha" type="password" autocomplete="current-password" required>
         <button>Entrar</button>
       </form>`
-    : `<p class="erro">O acesso ainda não foi configurado. Defina <code>PAPIRO_USUARIO</code> e <code>PAPIRO_SENHA</code> (com pelo menos ${MINIMO} caracteres) nas variáveis de ambiente.</p>`;
+    : `<p class="erro">O acesso ainda não foi configurado.<br>${problema()}</p>`;
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
 <title>Entrar · Papiro</title><style>
