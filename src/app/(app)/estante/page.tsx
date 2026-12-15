@@ -38,22 +38,20 @@ export default function Estante() {
       `${b.title} ${b.author}`.toLowerCase().includes(q.toLowerCase())
   );
 
-  // Cada prateleira reserva um lugar para um enfeite, alternando o lado e o objeto.
-  // Em telas estreitas (2 colunas) os enfeites só entram onde sobrar lugar.
+  // Cada prateleira começa e termina com um enfeite. Em telas estreitas (menos de 4 lugares)
+  // os enfeites abrem e fecham a estante inteira, para não sobrar um livro por prateleira.
   const slots: (Book | number)[] = [];
-  const per = cols >= 3 ? cols - 1 : cols;
   let piece = 0;
-  for (let r = 0; per > 0 && r * per < shown.length; r++) {
-    const row: (Book | number)[] = shown.slice(r * per, (r + 1) * per);
-    if (per < cols) {
-      if (r % 2) row.unshift(piece++);
-      else row.push(piece++);
+  if (cols >= 4) {
+    for (let start = 0; start < shown.length; start += cols - 2) {
+      const row: (Book | number)[] = [piece++, ...shown.slice(start, start + cols - 2)];
+      while (row.length < cols) row.push(piece++);
+      slots.push(...row);
     }
-    while (row.length < cols) row.push(piece++);
-    slots.push(...row);
-  }
-  if (!per) slots.push(...shown);
-
+  } else if (cols && shown.length) {
+    slots.push(piece++, ...shown, piece++);
+    while (slots.length % cols) slots.push(piece++);
+  } else slots.push(...shown);
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">

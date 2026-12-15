@@ -1,9 +1,12 @@
 /* Modo demonstração: sem Supabase configurado, o Papiro lê os dados de exemplo (as notas do seu
-   Caderno de Leitura, em /demo-notas.csv) e funciona SOMENTE para visualização: nada é gravado. */
+   Caderno de Leitura, em /demo-notas.csv), somente para visualização. A exceção são as notas
+   entregues ao preceptor, guardadas neste navegador (ver minhas-notas.ts). */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseCsv } from "./csv";
 import { slug } from "./slug";
+import { dateStr } from "./srs";
 import { VERBETES } from "./demo-verbetes";
+import { readMine } from "./minhas-notas";
 
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;
@@ -44,10 +47,15 @@ function tables(): Promise<Tables> {
       finished_on: null, status: INFO[title]?.status ?? "lido", pdf_path: null,
       created_at: `2026-12-06T12:0${i}:00Z`,
     }));
+    // Revisões de exemplo: só o livro em leitura tem cartões pendentes; os outros já foram revisados.
+    const emDias = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return dateStr(d); };
+    const review = (r: (typeof rows)[number], i: number) =>
+      titleOf(r.livro) === "Antifrágil"
+        ? { next_review: dateStr(), review_count: 0, review_step: 0 }
+        : { next_review: emDias(3 + (i % 12)), review_count: 1, review_step: 1 };
     const notes: Row[] = rows.map((r, i) => ({
       id: `demo-nota-${i + 1}`, book_id: bookId(r.livro), note_date: r.note_date, chapter_page: r.chapter_page, body: r.body,
-      key_idea: r.key_idea, question: r.question, answer: r.answer, tags: r.tags, next_review: r.next_review,
-      review_count: r.review_count, review_step: 0, use_case: r.use_case,
+      key_idea: r.key_idea, question: r.question, answer: r.answer, tags: r.tags, ...review(r, i), use_case: r.use_case,
       created_at: `${r.note_date}T12:00:00.${String(i).padStart(4, "0")}Z`,
     }));
     const byIdea = (needle: string) => notes.find((n) => String(n.body).toLowerCase().startsWith(needle));
@@ -194,7 +202,9 @@ class Query implements PromiseLike<{ data: unknown; error: unknown }> {
   }
   private async run() {
     if (this.write) return { data: null, error: READONLY };
-    const db = await tables();
+    const base = await tables();
+    const mine = readMine();
+    const db: Tables = { ...base, books: [...base.books, ...mine.books], notes: [...base.notes, ...mine.notes] };
     let rows = (db[this.table] ?? []).filter((r) => this.filters.every((f) => f(r)));
     for (const { col, asc } of [...this.orders].reverse()) {
       rows = [...rows].sort((a, b) => (String(a[col] ?? "") < String(b[col] ?? "") ? -1 : String(a[col] ?? "") > String(b[col] ?? "") ? 1 : 0) * (asc ? 1 : -1));

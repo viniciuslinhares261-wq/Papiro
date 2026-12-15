@@ -78,7 +78,7 @@ export default function Metas() {
   const weeks = Array.from({ length: 12 }, (_, w) =>
     Array.from({ length: 7 }, (_, d) => { const x = new Date(start); x.setDate(x.getDate() + w * 7 + d); return dateStr(x); }));
   const kind = (day: string) => { const a = active.get(day); return !a ? "" : a.read && a.reviewed ? "ambos" : a.read ? "leitura" : "revisão"; };
-  const bg: Record<string, string> = { "": "#e9dfc4", leitura: "#1f5c4a", revisão: "#c9962b", ambos: "#2b2118" };
+  const bg: Record<string, string> = { "": "var(--cal-vazio)", leitura: "var(--cal-leitura)", revisão: "var(--cal-revisao)", ambos: "var(--cal-ambos)" };
   const today = dateStr();
 
   return (

@@ -6,8 +6,10 @@ import { sb } from "@/lib/supabase";
 import { dateStr } from "@/lib/srs";
 import { Logo } from "./Logo";
 import { Preceptor } from "./Preceptor";
+import { BotaoTema } from "./Tema";
 
 const ICONS: Record<string, string> = {
+  preceptor: "M22 10 12 5 2 10l10 5 10-5z M6 12v5c3 2.5 9 2.5 12 0v-5",
   estante: "M16 6l4 14 M12 6v14 M8 8v12 M4 4v16",
   notas: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6",
   revisao: "M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5 M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16 M16 16h5v5",
@@ -18,28 +20,35 @@ const ICONS: Record<string, string> = {
   conexoes: "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
   pergunte: "M7.9 20A9 9 0 1 0 4 16.1L2 22z",
   proximas: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z",
+  hub: "M22 10 12 5 2 10l10 5 10-5z M6 12v5c3 2.5 9 2.5 12 0v-5 M22 10v6",
+  anotacoes: "M12 20h9 M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z",
   metas: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 18a6 6 0 1 0 0-12 6 6 0 0 0 0 12z M12 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
 };
 
 type Item = { label: string; href: string; icon: keyof typeof ICONS };
 // `color` é o tom claro do acento de cada grupo, legível sobre o verde escuro do menu.
-const GROUPS: { title?: string; color: string; items: Item[] }[] = [
-  { title: "Leitura", color: "#8fd0b0", items: [
+const GROUPS: { title?: string; color: string; acc: number; items: Item[] }[] = [
+  { title: "Leitura", color: "var(--gc-leitura, #8fd0b0)", acc: 0, items: [
+    { label: "Preceptor", href: "/preceptor", icon: "preceptor" },
     { label: "Estante", href: "/estante", icon: "estante" },
     { label: "Notas", href: "/notas", icon: "notas" },
     { label: "Revisão", href: "/revisao", icon: "revisao" },
   ] },
-  { title: "Estudo", color: "#a9c1f2", items: [
+  { title: "Cursos", color: "#8fd9de", acc: 4, items: [
+    { label: "Hub de Aprendizagem", href: "/cursos", icon: "hub" },
+    { label: "Anotações", href: "/anotacoes", icon: "anotacoes" },
+  ] },
+  { title: "Estudo", color: "#a9c1f2", acc: 1, items: [
     { label: "Repertório", href: "/mapa", icon: "mapa" },
     { label: "Citações", href: "/citacoes", icon: "citacoes" },
     { label: "Glossário", href: "/glossario", icon: "glossario" },
   ] },
-  { title: "Conexões", color: "#f0cd7a", items: [
+  { title: "Conexões", color: "#f0cd7a", acc: 2, items: [
     { label: "Clube do livro", href: "/clube", icon: "clube" },
     { label: "Conexões", href: "/conexoes", icon: "conexoes" },
     { label: "Pergunte às notas", href: "/pergunte", icon: "pergunte" },
   ] },
-  { title: "Planejamento", color: "#f2a98f", items: [
+  { title: "Planejamento", color: "#f2a98f", acc: 3, items: [
     { label: "Próximas leituras", href: "/proximas", icon: "proximas" },
     { label: "Metas", href: "/metas", icon: "metas" },
   ] },
@@ -85,7 +94,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (!ready) return <p className="p-6" role="status">Carregando…</p>;
 
   return (
-    <div className={`min-h-screen md:flex acc-${Math.max(0, GROUPS.findIndex((g) => g.items.some((i) => path.startsWith(i.href))))}`}>
+    <div className={`min-h-screen md:flex acc-${GROUPS.find((g) => g.items.some((i) => path.startsWith(i.href)))?.acc ?? 0}`}>
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white">Ir para o conteúdo</a>
       <header className="md:hidden flex items-center justify-between p-3 bg-nilo-2 text-papel">
         <span className="font-serif text-xl flex items-center gap-2"><Logo size={28} /> Papiro</span>
@@ -95,6 +104,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <nav id="menu" aria-label="Principal"
         className={`side ${open ? "block" : "hidden"} md:block md:w-68 md:shrink-0 md:sticky md:top-0 md:h-screen overflow-y-auto bg-nilo-2 text-papel px-3 pb-6`}>
         <p className="hidden md:flex items-center gap-2 font-serif text-2xl py-5 mb-1 border-b border-white/15 px-2"><Logo size={32} /> Papiro</p>
+        <BotaoTema className="mt-3" />
         {GROUPS.map((g) => (
           <div key={g.title} style={{ "--gc": g.color } as React.CSSProperties}>
             <p className="text-xs font-bold uppercase tracking-widest px-3 mt-5 mb-1" style={{ color: g.color }}>{g.title}</p>
@@ -130,15 +140,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
         )}
       </nav>
 
-      <main id="conteudo" className={`flex-1 min-w-0 p-4 md:p-8 ${path.startsWith("/livro/") ? "" : "max-w-6xl"}`}>
-        {!configured && (
+      <main id="conteudo" className={`flex-1 min-w-0 p-4 md:p-8 ${path.startsWith("/livro/") || path === "/preceptor" ? "" : "max-w-6xl"}`}>
+        {!configured && path !== "/preceptor" && !path.startsWith("/cursos") && path !== "/anotacoes" && (
           <p role="status" className="card mb-5 !bg-papel-2 border-argila !py-3">
             <strong>Modo demonstração.</strong> Você está vendo as notas dos seus livros como exemplo, somente para visualização. Nada é salvo até conectar o Supabase no <code>.env.local</code> (veja o README).
           </p>
         )}
         {children}
       </main>
-      <Preceptor />
+      {path !== "/preceptor" && <Preceptor />}
     </div>
   );
 }

@@ -10,6 +10,12 @@ const EXAMPLES = [
   { idea: "Chocolate +55%", file: "dopamina", caption: "Quanto cada estímulo eleva a dopamina, segundo a nota." },
   { idea: "Dados, objetivos, problemas", file: "passos-dopamine", caption: "Os oito passos do acrônimo DOPAMINE." },
   { idea: "Crianças esperam mais", file: "marshmallow", caption: "O experimento do marshmallow." },
+  { idea: "A lei seca reduziu", file: "lei-seca", caption: "O que a lei seca mostrou sobre o acesso." },
+  { idea: "Fugimos da dor", file: "fugir-da-dor", caption: "A fuga do sofrimento em números." },
+  { idea: "mais a ver com querer", file: "querer-gostar", caption: "Dopamina: querer mais do que gostar." },
+  { idea: "Um mês é o mínimo", file: "um-mes", caption: "Um mês de abstinência: piora antes de melhorar." },
+  { idea: "Observar o que o cérebro faz", file: "mindfulness", caption: "Mindfulness: observar sem julgar." },
+  { idea: "Verdade gera mentalidade", file: "fartura-escassez", caption: "Mentalidade de fartura e de escassez." },
 ];
 
 /** Reduz a imagem (lado maior até 1400 px) para não pesar a folha. Fundo branco para PNG transparente. */

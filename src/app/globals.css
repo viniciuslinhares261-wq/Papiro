@@ -19,6 +19,48 @@
   --font-serif: Georgia, "Times New Roman", serif;
 }
 
+/* Superfícies que mudam entre o modo claro e o escuro. */
+:root {
+  --sup: #fff; --borda: #e6dcc0; --borda-campo: #b9a98a; --na-nilo: #fff; --btn-hover: #174537;
+  --prateleira: #b79a72; --rolagem: #c3b189;
+  --cal-vazio: #e9dfc4; --cal-leitura: #1f5c4a; --cal-revisao: #c9962b; --cal-ambos: #2b2118;
+}
+/* Modo escuro "ouro": carvão quente com dourado no lugar do verde. */
+html[data-tema="escuro"] {
+  color-scheme: dark;
+  --color-papel: #151311; --color-papel-2: #2a251f; --color-tinta: #f1eadc; --color-tinta-2: #b7ab97;
+  --color-nilo: #dcae52; --color-nilo-2: #1c1916; --color-nilo-3: #100e0c;
+  --color-argila: #e58a6b; --color-ouro: #c9962b; --color-ocre: #d7b46a;
+  --color-lazurita: #93acea; --color-junco: #9fc083; --color-faianca: #6fc3c9;
+  --sup: #221e1a; --borda: #3a332b; --borda-campo: #6b6052; --na-nilo: #1d1609; --btn-hover: #ebc574;
+  --prateleira: #6b5a3c; --rolagem: #5a4d38; --gc-leitura: #ecc979;
+  --cal-vazio: #2d2822; --cal-leitura: #dcae52; --cal-revisao: #93acea; --cal-ambos: #f1eadc;
+}
+@layer utilities {
+  /* :where mantém o peso baixo, para os estados de hover e foco continuarem valendo. */
+  :where(html[data-tema="escuro"]) .bg-white { background-color: var(--sup); }
+  :where(html[data-tema="escuro"]) .bg-\[\#fffdf7\] { background-color: var(--sup); }
+  :where(html[data-tema="escuro"]) .bg-\[\#f6e7bd\] { background-color: #4a3a17; }
+  :where(html[data-tema="escuro"]) .bg-\[\#d3ead9\] { background-color: #22402c; }
+  :where(html[data-tema="escuro"]) .bg-\[\#f6d9d0\] { background-color: #4a261d; }
+  :where(html[data-tema="escuro"]) :is(.border-\[\#e6dcc0\], .border-\[\#d8ccaa\], .border-\[\#d9cba9\], .border-\[\#cbbd97\]) { border-color: var(--borda); }
+  :where(html[data-tema="escuro"]) .border-\[\#b9a98a\] { border-color: var(--borda-campo); }
+}
+/* Sobre o dourado o texto precisa ser escuro; sobre o menu, claro. */
+html[data-tema="escuro"] :is(.bg-nilo, .bg-argila).text-white { color: var(--na-nilo); }
+html[data-tema="escuro"] .text-papel { color: var(--color-tinta); }
+html[data-tema="escuro"] .text-papel\/75 { color: var(--color-tinta-2); }
+html[data-tema="escuro"] .focus\:bg-white:focus { background-color: var(--sup); }
+/* Marcadores de texto são claros nos dois modos. */
+html[data-tema="escuro"] mark { color: #2b2118; }
+/* Desenhos do logotipo, do preceptor e da estante que usam o verde. */
+html[data-tema="escuro"] svg [fill="#1f5c4a"] { fill: #5a4622; }
+html[data-tema="escuro"] svg [stroke="#1f5c4a"] { stroke: #c9962b; }
+/* Contorno dos nomes no Repertório acompanha o fundo. */
+html[data-tema="escuro"] svg [stroke="#0f2f25"] { stroke: var(--color-nilo-3); }
+.so-escuro, html[data-tema="escuro"] .so-claro { display: none; }
+html[data-tema="escuro"] .so-escuro { display: inline; }
+
 html { font-size: 16px; }
 /* Fibras do papiro: textura quase imperceptível sobre o papel. */
 body {
@@ -34,7 +76,8 @@ body {
 .acc-1 { --accent: var(--color-lazurita); }    /* Estudo: azul lazurita */
 .acc-2 { --accent: var(--color-ocre); }        /* Conexões: ocre/ouro */
 .acc-3 { --accent: var(--color-argila); }      /* Planejamento: argila */
-.acc-0, .acc-1, .acc-2, .acc-3 { --accent-soft: color-mix(in srgb, var(--accent) 12%, white); }
+.acc-4 { --accent: var(--color-faianca); }     /* Cursos: faiança */
+.acc-0, .acc-1, .acc-2, .acc-3, .acc-4 { --accent-soft: color-mix(in srgb, var(--accent) 12%, var(--sup)); }
 :focus-visible { outline: 3px solid var(--color-nilo); outline-offset: 2px; }
 .side :focus-visible { outline-color: #fff; }
 
@@ -46,18 +89,18 @@ h2 { font-size: 1.25rem; line-height: 1.3; font-weight: 700; }
 h3 { font-size: 1rem; font-weight: 700; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: .45rem 1rem;
-  border-radius: .6rem; font-weight: 600; font-size: .95rem; border: 2px solid var(--color-nilo); background: var(--color-nilo); color: #fff; cursor: pointer; }
-.btn:hover { background: var(--color-nilo-2); }
-.btn.sec { background: #fff; color: var(--color-nilo); }
+  border-radius: .6rem; font-weight: 600; font-size: .95rem; border: 2px solid var(--color-nilo); background: var(--color-nilo); color: var(--na-nilo); cursor: pointer; }
+.btn:hover { background: var(--btn-hover); }
+.btn.sec { background: var(--sup); color: var(--color-nilo); }
 .btn.sec:hover { background: var(--color-papel-2); }
 .btn.danger { border-color: var(--color-argila); background: transparent; color: var(--color-argila); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-.field { display: block; width: 100%; min-height: 44px; padding: .5rem .75rem; border: 2px solid #b9a98a; border-radius: .6rem; background: #fff; color: var(--color-tinta); }
+.field { display: block; width: 100%; min-height: 44px; padding: .5rem .75rem; border: 2px solid var(--borda-campo); border-radius: .6rem; background: var(--sup); color: var(--color-tinta); }
 
 /* Blocos: cantos arredondados, borda suave e sombra leve. */
-.card { background: #fff; border: 1px solid #e6dcc0; border-radius: .9rem; padding: 1.25rem; box-shadow: 0 1px 3px rgba(43, 33, 24, .07); }
+.card { background: var(--sup); border: 1px solid var(--borda); border-radius: .9rem; padding: 1.25rem; box-shadow: 0 1px 3px rgba(43, 33, 24, .07); }
 /* Bloco de indicador: faixa de destaque à esquerda. */
-.kpi { border-left: 5px solid var(--accent, var(--color-nilo)); background: linear-gradient(180deg, #fff 55%, var(--accent-soft, #fff)); }
+.kpi { border-left: 5px solid var(--accent, var(--color-nilo)); background: linear-gradient(180deg, var(--sup) 55%, var(--accent-soft, var(--sup))); }
 .kpi .kpi-value { color: var(--accent, var(--color-nilo)); }
 .side { background: linear-gradient(180deg, var(--color-nilo-2), var(--color-nilo-3)); border-right: 3px solid var(--color-ouro); }
 .kpi .kpi-label { font-size: .9rem; color: var(--color-tinta-2); }
@@ -68,14 +111,14 @@ label.lbl { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
 
 /* Estante minimalista. A altura de cada linha é fixa (--row) para o fundo repetir a linha da prateleira. */
 .bookcase { --book: 12.75rem; --label: 5rem; --gap: 1.75rem; --row: calc(var(--book) + var(--label) + var(--gap)); }
-.bookcase ul { display: grid; grid-template-columns: repeat(auto-fill, 8.5rem); column-gap: 1.75rem;
-  justify-content: space-between; /* a prateleira termina junto do último lugar */
+.bookcase ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); column-gap: .5rem; /* os lugares dividem a largura toda */
   grid-auto-rows: var(--row);
   background-image: repeating-linear-gradient(to bottom,
     transparent 0, transparent var(--book),
-    #b79a72 var(--book), #b79a72 calc(var(--book) + 3px),
+    var(--prateleira) var(--book), var(--prateleira) calc(var(--book) + 3px),
     rgba(43, 33, 24, .08) calc(var(--book) + 3px), transparent calc(var(--book) + .7rem),
     transparent var(--row)); }
+@media (max-width: 639px) { .bookcase ul { grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr)); } }
 .shelf-book { position: relative; height: var(--book); transition: transform .2s ease; }
 .shelf-book:hover, .shelf-book:focus-within { transform: translateY(-.35rem); }
 .shelf-book img, .shelf-book [role="img"] { width: 100%; height: 100%; border-radius: 3px;
@@ -96,3 +139,9 @@ label.lbl { display: block; font-weight: 600; margin: .75rem 0 .25rem; }
 .shelf-label { padding-top: 1rem; font-size: .8125rem; line-height: 1.2rem; }
 @media (prefers-reduced-motion: reduce) { .shelf-book { transition: none; } }
 .shelf-decor { display: block; width: 100%; height: var(--book); }
+
+/* Preceptor: barra de rolagem fina, nas cores do papiro. */
+html:has(.pagina-preceptor) { scrollbar-width: thin; scrollbar-color: var(--rolagem) transparent; }
+
+/* Lendo o PDF, o Lúcio já está embaixo do leitor: o botão flutuante não cobre a caixa. */
+body:has(.nota-de-leitura) .preceptor-flutuante { display: none; }

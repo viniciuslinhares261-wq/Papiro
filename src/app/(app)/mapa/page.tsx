@@ -246,13 +246,15 @@ function Mapa() {
     clone.setAttribute("width", String(w * 2));
     clone.setAttribute("height", String(h * 2));
     clone.querySelector("[data-vp]")?.setAttribute("transform", "");
+    const fundo = getComputedStyle(document.documentElement).getPropertyValue("--color-nilo-3").trim() || BG; // acompanha o tema
+    clone.querySelectorAll(`[stroke="${BG}"]`).forEach((e) => e.setAttribute("stroke", fundo));
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
     const img = new Image();
     img.onload = () => {
       const cv = document.createElement("canvas");
       cv.width = w * 2; cv.height = h * 2;
       const ctx = cv.getContext("2d")!;
-      ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = fundo; ctx.fillRect(0, 0, cv.width, cv.height);
       ctx.drawImage(img, 0, 0);
       URL.revokeObjectURL(url);
       const a = document.createElement("a");

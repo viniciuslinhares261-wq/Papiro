@@ -10,9 +10,9 @@ type Conn = {
   connection_notes: { note_id: string; notes: { key_idea: string; chapter_page: string; book_id: string; books: { title: string } | null } | null }[];
 };
 const REL: Record<Rel, { label: string; color: string; dash?: string }> = {
-  concorda: { label: "Concordam", color: "#1f5c4a" },
-  discorda: { label: "Discordam", color: "#a8482a", dash: "8 5" },
-  complementa: { label: "Se complementam", color: "#3a4f8a", dash: "2 5" },
+  concorda: { label: "Concordam", color: "var(--color-nilo)" },
+  discorda: { label: "Discordam", color: "var(--color-argila)", dash: "8 5" },
+  complementa: { label: "Se complementam", color: "var(--color-lazurita)", dash: "2 5" },
 };
 
 function Grafo({ conns }: { conns: Conn[] }) {
@@ -42,14 +42,14 @@ function Grafo({ conns }: { conns: Conn[] }) {
         );
       })}
       {[...g.tPos].map(([t, p]) => (
-        <g key={t}><rect x={p.x - 45} y={p.y - 14} width={90} height={28} rx={14} fill="#f1e8d0" stroke="#7a5c14" strokeWidth={2} />
-          <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" fontSize={13} fill="#2b2118">{t.length > 12 ? t.slice(0, 11) + "…" : t}</text></g>
+        <g key={t}><rect x={p.x - 45} y={p.y - 14} width={90} height={28} rx={14} fill="var(--color-papel-2)" stroke="var(--color-ocre)" strokeWidth={2} />
+          <text x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" fontSize={13} fill="var(--color-tinta)">{t.length > 12 ? t.slice(0, 11) + "…" : t}</text></g>
       ))}
       {[...g.aPos].map(([n, p]) => {
         const right = Math.cos(p.a) >= 0;
         return (
-          <g key={n}><circle cx={p.x} cy={p.y} r={9} fill="#2b2118" />
-            <text x={p.x + (right ? 14 : -14)} y={p.y} textAnchor={right ? "start" : "end"} dominantBaseline="middle" fontSize={14} fill="#2b2118">{n.length > 22 ? n.slice(0, 21) + "…" : n}</text></g>
+          <g key={n}><circle cx={p.x} cy={p.y} r={9} fill="var(--color-tinta)" />
+            <text x={p.x + (right ? 14 : -14)} y={p.y} textAnchor={right ? "start" : "end"} dominantBaseline="middle" fontSize={14} fill="var(--color-tinta)">{n.length > 22 ? n.slice(0, 21) + "…" : n}</text></g>
         );
       })}
     </svg>
