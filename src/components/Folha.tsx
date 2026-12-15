@@ -64,7 +64,7 @@ export function Folha({ bookId, title, versao = 0 }: { bookId: string; title: st
   const [images, setImages] = useState<NoteImage[]>([]);
 
   useEffect(() => {
-    sb().from("notes").select("*").eq("book_id", bookId).order("note_date").order("created_at")
+    sb().from("notes").select("*").eq("book_id", bookId).order("seq")
       .then(({ data, error }) => {
         if (error) setErr(error.message);
         setNotes((data as Note[]) ?? []);

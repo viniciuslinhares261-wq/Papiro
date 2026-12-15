@@ -18,7 +18,7 @@ function Notas() {
     const supa = sb();
     const [b, n] = await Promise.all([
       supa.from("books").select("*").order("title"),
-      supa.from("notes").select("*").order("note_date", { ascending: false }),
+      supa.from("notes").select("*").order("seq"), // ordem do cadastro
     ]);
     setBooks((b.data as Book[]) ?? []);
     setNotes((n.data as Note[]) ?? []);
@@ -79,7 +79,7 @@ function Notas() {
       {shownBooks.map((b) => {
         const bn = notes.filter((n) => n.book_id === b.id);
         if (!bn.length) return null;
-        const themes = [...new Set(bn.map((n) => n.tags[0] ?? "Sem tema"))].sort();
+        const themes = [...new Set(bn.map((n) => n.tags[0] ?? "Sem tema"))]; // na ordem em que aparecem
         return (
           <section key={b.id} className="mt-8" aria-labelledby={`b-${b.id}`}>
             <h2 id={`b-${b.id}`} className="font-serif text-3xl">{b.title}</h2>
