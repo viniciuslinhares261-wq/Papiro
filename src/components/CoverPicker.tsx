@@ -6,7 +6,7 @@ import type { Book } from "@/lib/models";
 import { COVER_EVENT, coverKey } from "./Cover";
 
 /** Reduz a imagem (lado maior de até 900 px) para carregar rápido e caber no navegador. */
-async function resize(file: File): Promise<string> {
+export async function resize(file: File): Promise<string> {
   const img = await createImageBitmap(file);
   const k = Math.min(1, 900 / Math.max(img.width, img.height));
   const cv = document.createElement("canvas");

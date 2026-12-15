@@ -66,6 +66,9 @@ export default function Hub() {
                   aria-label={`Abrir ${c.title}, ${CURSO_STATUS[c.status]}, ${total} ${total === 1 ? "anotação" : "anotações"}`}>
                   <CursoPoster curso={c} />
                 </Link>
+                {c.url && /^https?:\/\//i.test(c.url) && (
+                  <a className="btn sec mt-2 block w-full text-center" href={c.url} target="_blank" rel="noopener noreferrer" aria-label={`Ir para o site do curso ${c.title}`}>Ir para o curso ↗</a>
+                )}
               </li>
             );
           })}

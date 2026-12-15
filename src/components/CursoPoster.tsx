@@ -1,12 +1,25 @@
+"use client";
+import { useEffect, useState } from "react";
+import { signedUrl } from "@/lib/supabase";
 import { toneOf } from "./Cover";
 import { CURSO_STATUS, progresso, type Curso } from "@/lib/cursos";
 
 /** Cartaz do curso, em pé: moldura e sol dourados na cor de "encadernação" do título. */
 export function CursoPoster({ curso }: { curso: Curso }) {
   const pct = progresso(curso);
+  const [src, setSrc] = useState(curso.cover ?? null);
+  useEffect(() => {
+    if (curso.cover_path) signedUrl("covers", curso.cover_path).then(setSrc);
+    else setSrc(curso.cover ?? null);
+  }, [curso.cover, curso.cover_path]);
   return (
     <div style={{ backgroundColor: toneOf(curso.title) }}
       className="relative aspect-[2/3] overflow-hidden rounded-xl text-white shadow-md">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />
+      ) : (
+      <>
       {/* sol, pirâmide e rolo: o mesmo vocabulário dos enfeites do Papiro */}
       <svg viewBox="0 0 100 150" className="absolute inset-0 h-full w-full" aria-hidden="true">
         <g stroke="#f0cd7a" fill="none" strokeWidth=".7" opacity=".55">
@@ -16,6 +29,8 @@ export function CursoPoster({ curso }: { curso: Curso }) {
         </g>
         <circle cx="50" cy="42" r="6" fill="#f0cd7a" opacity=".8" />
       </svg>
+      </>
+      )}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/30 to-black/85" />
       <div className="absolute inset-1.5 rounded-lg border border-[#f0cd7a]/45" />
       <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#f0cd7a]">

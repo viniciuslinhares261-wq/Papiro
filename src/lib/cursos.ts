@@ -8,6 +8,8 @@ export const CURSO_STATUS: Record<CursoStatus, string> = { quero: "Quero fazer",
 export type Curso = {
   id: string; title: string; provider: string; url: string; status: CursoStatus;
   lessons_total: number; lessons_done: number; created_at: string;
+  cover?: string | null; // imagem no modo demonstração (guardada neste navegador)
+  cover_path?: string | null; // imagem no Storage (coluna do fase10.sql)
 };
 export type Anotacao = { id: string; course_id: string; lesson: string; body: string; created_at: string };
 export type NovoCurso = Omit<Curso, "id" | "created_at">;
@@ -76,4 +78,22 @@ export async function excluirAnotacao(id: string): Promise<void> {
     return write({ ...v, notes: v.notes.filter((n) => n.id !== id) });
   }
   fail((await sb().from("course_notes").delete().eq("id", id)).error);
+}
+
+/** Guarda (ou, com `data` nulo, remove) a imagem do curso. `data` é uma data URL já reduzida. */
+export async function salvarCapaCurso(id: string, data: string | null): Promise<void> {
+  if (isDemo()) {
+    const v = read();
+    v.courses = v.courses.map((c) => (c.id === id ? { ...c, cover: data } : c));
+    try { return write(v); } catch { throw new Error("Não há espaço neste navegador para mais uma imagem. Remova alguma capa."); }
+  }
+  let cover_path: string | null = null;
+  if (data) {
+    const { data: u } = await sb().auth.getUser();
+    cover_path = `${u.user!.id}/curso-${id}-${Date.now()}`;
+    const up = await sb().storage.from("covers").upload(cover_path, await (await fetch(data)).blob(), { contentType: "image/jpeg" });
+    if (up.error) throw new Error(up.error.message);
+  }
+  const { error } = await sb().from("courses").update({ cover_path }).eq("id", id);
+  if (error) throw new Error(`${error.message}. Rode supabase/fase10.sql no Supabase.`);
 }
