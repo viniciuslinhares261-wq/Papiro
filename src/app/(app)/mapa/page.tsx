@@ -11,6 +11,7 @@ import { carregarExtras, citaTema, SEM_EXTRAS, type Extras } from "@/lib/reperto
 import { CURSO_STATUS, progresso } from "@/lib/cursos";
 import { aulasAlcancadas } from "@/lib/progresso";
 import Link from "next/link";
+import { PastasGrafo } from "@/components/PastasGrafo";
 
 // Paleta da marca em tons claros, para brilhar sobre o fundo verde-noite.
 const COLORS = ["#a882ff", "#c3a9ff", "#8f6ee0", "#d9c8ff", "#b08cf0", "#7f62c4"];
@@ -292,6 +293,30 @@ function Mapa() {
   const themeCount = graph.nodes.filter((n) => n.kind === "tema").length;
   const sharedCount = graph.nodes.filter((n) => n.shared).length;
 
+  // Onde cada nó está guardado, para o menu de pastas.
+  const bookOfNode = (n: GNode) => {
+    if (n.note) return titleOfBook(n.note.book_id);
+    if (n.kind === "citacao") return titleOfBook(extras.citacoes.find((c) => `q:${c.id}` === n.id)?.book_id ?? "");
+    if (n.kind === "verbete") return titleOfBook(extras.verbetes.find((v) => `v:${v.id}` === n.id)?.book_id ?? "");
+    if (n.kind === "anotacao") return extras.anotacoes.find((a) => `a:${a.id}` === n.id)?.course_id;
+  };
+  const folderItems = graph.nodes.map((n) => {
+    const g = bookOfNode(n);
+    return { id: n.id, kind: n.kind, label: n.label, grupo: n.kind === "anotacao" ? extras.cursos.find((c) => c.id === g)?.title : g };
+  });
+
+  /** Seleciona o nó escolhido no menu e leva a câmera até ele. */
+  function goTo(id: string) {
+    setSelId(id);
+    const n = simRef.current?.nodes().find((x) => x.id === id);
+    if (!n) return;
+    touched.current = true;
+    setView((v) => {
+      const k = Math.max(v.k, 1.2);
+      return { k, x: size.w / 2 - (n.x ?? 0) * k, y: size.h / 2 - (n.y ?? 0) * k };
+    });
+  }
+
   function exportPng() {
     const svg = svgRef.current;
     if (!svg || !has) return;
@@ -425,9 +450,11 @@ function Mapa() {
             <button className={tool} onClick={() => (document.fullscreenElement ? document.exitFullscreen() : boxRef.current?.requestFullscreen())}>Tela cheia</button>
             <button className={tool} onClick={exportPng}>Exportar PNG</button>
           </div>
-          <p className="absolute left-4 top-3 text-xs text-papel/70 pointer-events-none max-w-70">
+          <p className="absolute right-4 bottom-4 hidden lg:block text-xs text-papel/70 pointer-events-none">
             Arraste os nós ou o fundo · role ou faça pinça para zoom · clique para abrir
           </p>
+
+          <PastasGrafo itens={folderItems} selId={selId} onPick={goTo} onHover={setHover} />
 
           {sel && (
             <aside aria-label="Detalhe" aria-live="polite"
