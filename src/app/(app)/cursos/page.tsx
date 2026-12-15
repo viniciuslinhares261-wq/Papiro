@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CursoForm } from "@/components/CursoForm";
 import { CursoPoster } from "@/components/CursoPoster";
+import { CursoCapa } from "@/components/CursoCapa";
 import { isDemo } from "@/lib/demo";
 import { carregarCursos, CURSO_STATUS, type Anotacao, type Curso, type CursoStatus } from "@/lib/cursos";
 
@@ -62,10 +63,12 @@ export default function Hub() {
             const total = notes.filter((n) => n.course_id === c.id).length;
             return (
               <li key={c.id}>
-                <Link href={`/cursos/${c.id}`} className="block rounded-xl transition-transform hover:-translate-y-1 motion-reduce:transform-none"
+                <CursoCapa curso={c} onChange={load}>
+                <Link href={`/cursos/${c.id}`} className="block rounded-xl"
                   aria-label={`Abrir ${c.title}, ${CURSO_STATUS[c.status]}, ${total} ${total === 1 ? "anotação" : "anotações"}`}>
                   <CursoPoster curso={c} />
                 </Link>
+                </CursoCapa>
                 {c.url && /^https?:\/\//i.test(c.url) && (
                   <a className="btn sec mt-2 block w-full text-center" href={c.url} target="_blank" rel="noopener noreferrer" aria-label={`Ir para o site do curso ${c.title}`}>Ir para o curso ↗</a>
                 )}

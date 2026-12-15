@@ -5,8 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { CursoForm } from "@/components/CursoForm";
 import { ItemAnotacao } from "@/components/ItemAnotacao";
 import { CursoPoster } from "@/components/CursoPoster";
-import { resize } from "@/components/CoverPicker";
-import { carregarCursos, CURSO_STATUS, excluirCurso, progresso, salvarAnotacao, salvarCapaCurso, salvarCurso, type Anotacao, type Curso } from "@/lib/cursos";
+import { CursoCapa } from "@/components/CursoCapa";
+import { carregarCursos, CURSO_STATUS, excluirCurso, progresso, salvarAnotacao, salvarCurso, type Anotacao, type Curso } from "@/lib/cursos";
 
 export default function PaginaCurso() {
   const { id } = useParams<{ id: string }>();
@@ -47,24 +47,14 @@ export default function PaginaCurso() {
     if (await run(() => salvarAnotacao({ course_id: id, lesson: lesson.trim(), body: body.trim() }))) setBody("");
   }
 
-  function pickImage(input: HTMLInputElement) {
-    const file = input.files?.[0];
-    input.value = ""; // permite escolher o mesmo arquivo de novo
-    if (file) run(async () => salvarCapaCurso(id, await resize(file).catch(() => { throw new Error("Não consegui ler essa imagem. Use um arquivo JPG ou PNG."); })));
-  }
-  const temImagem = !!(course.cover || course.cover_path);
-
   return (
     <div>
       <Link href="/cursos" className="underline">← Hub de Aprendizagem</Link>
       <div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-start">
         <div className="w-44 shrink-0">
-          <CursoPoster curso={course} />
-          <label className="btn sec mt-2 block w-full cursor-pointer text-center focus-within:outline-3 focus-within:outline-nilo">
-            Trocar imagem
-            <input type="file" accept="image/*" className="sr-only" aria-label="Escolher imagem do curso" onChange={(e) => pickImage(e.target)} />
-          </label>
-          {temImagem && <button type="button" className="mt-1 w-full min-h-9 text-sm underline cursor-pointer" onClick={() => run(() => salvarCapaCurso(id, null))}>Remover imagem</button>}
+          <CursoCapa curso={course} onChange={load}>
+            <CursoPoster curso={course} />
+          </CursoCapa>
         </div>
         <div className="min-w-0 flex-1">
       {editing ? (

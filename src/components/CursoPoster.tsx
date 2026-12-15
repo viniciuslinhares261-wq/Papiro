@@ -33,7 +33,7 @@ export function CursoPoster({ curso }: { curso: Curso }) {
       )}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-black/30 to-black/85" />
       <div className="absolute inset-1.5 rounded-lg border border-[#f0cd7a]/45" />
-      <span className="absolute right-3 top-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#f0cd7a]">
+      <span className="absolute left-3 top-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#f0cd7a]">
         {CURSO_STATUS[curso.status]}
       </span>
       <div className="absolute inset-x-0 bottom-0 p-4 text-center">
