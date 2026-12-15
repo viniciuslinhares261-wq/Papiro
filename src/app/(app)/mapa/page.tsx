@@ -7,13 +7,21 @@ import {
 } from "d3-force";
 import { sb } from "@/lib/supabase";
 import type { Book, Note } from "@/lib/models";
+import { carregarExtras, citaTema, SEM_EXTRAS, type Extras } from "@/lib/repertorio";
+import { CURSO_STATUS, progresso } from "@/lib/cursos";
+import { aulasAlcancadas } from "@/lib/progresso";
+import Link from "next/link";
 
 // Paleta da marca em tons claros, para brilhar sobre o fundo verde-noite.
 const COLORS = ["#8fd0b0", "#f2a98f", "#f0cd7a", "#a9c1f2", "#b9d88f", "#7fd4da"];
 const BG = "#0f2f25";
 
-type Kind = "livro" | "tema" | "ideia";
-type GNode = SimulationNodeDatum & { id: string; kind: Kind; label: string; color: string; r: number; note?: Note; shared?: boolean };
+type Kind = "livro" | "tema" | "ideia" | "curso" | "anotacao" | "citacao" | "verbete";
+const KIND: Record<Kind, string> = { livro: "Livro", tema: "Tema", ideia: "Ideia-chave", curso: "Curso", anotacao: "Anotação de curso", citacao: "Citação", verbete: "Verbete" };
+const CURSO_COR = "#8fd9de";
+const CITACAO_COR = "#f0cd7a";
+const VERBETE_COR = "#d9b8f0";
+type GNode = SimulationNodeDatum & { id: string; kind: Kind; label: string; color: string; r: number; note?: Note; shared?: boolean; text?: string; sub?: string };
 type GLink = SimulationLinkDatum<GNode> & { source: string | GNode; target: string | GNode; extra?: boolean };
 type View = { x: number; y: number; k: number };
 
@@ -59,6 +67,41 @@ function buildGraph(books: Book[], notes: Note[], cross: boolean, ideas: boolean
   return { nodes, links };
 }
 
+/** Acrescenta ao grafo os cursos (com as anotações), as citações e os verbetes. */
+function addExtras(graph: { nodes: GNode[]; links: GLink[] }, notes: Note[], x: Extras) {
+  const { nodes, links } = graph;
+  const has = new Set(nodes.map((n) => n.id));
+  const themes = nodes.filter((n) => n.kind === "tema");
+  for (const c of x.cursos) {
+    const mine = x.anotacoes.filter((a) => a.course_id === c.id);
+    nodes.push({ id: `c:${c.id}`, kind: "curso", label: c.title, color: CURSO_COR, r: 22, sub: c.provider });
+    const texto = `${c.title} ${mine.map((a) => `${a.lesson} ${a.body}`).join(" ")}`;
+    for (const t of themes) if (citaTema(texto, t.label)) links.push({ source: `c:${c.id}`, target: t.id, extra: true });
+    for (const a of mine) {
+      nodes.push({ id: `a:${a.id}`, kind: "anotacao", label: a.body.slice(0, 60), color: CURSO_COR, r: 6, text: a.body, sub: `${c.title}${a.lesson ? ` · ${a.lesson}` : ""}` });
+      links.push({ source: `c:${c.id}`, target: `a:${a.id}` });
+    }
+  }
+  // Citações e verbetes ficam presos à nota de origem; sem as ideias à vista, ao tema dela ou ao livro.
+  const anchor = (noteId: string | null | undefined, bookId: string) => {
+    const note = notes.find((n) => n.id === noteId);
+    return [noteId ?? "", note ? `t:${themeOf(note)}` : "", `b:${bookId}`].find((id) => has.has(id));
+  };
+  for (const q of x.citacoes) {
+    const source = anchor(q.note_id, q.book_id);
+    if (!source) continue;
+    nodes.push({ id: `q:${q.id}`, kind: "citacao", label: `“${q.text.slice(0, 60)}”`, color: CITACAO_COR, r: 7, text: q.text, sub: q.speaker ?? "" });
+    links.push({ source, target: `q:${q.id}` });
+  }
+  for (const v of x.verbetes) {
+    const source = anchor(v.glossary_term_notes?.[0]?.note_id, v.book_id);
+    if (!source) continue;
+    nodes.push({ id: `v:${v.id}`, kind: "verbete", label: v.term, color: VERBETE_COR, r: 7, text: v.definition });
+    links.push({ source, target: `v:${v.id}` });
+  }
+  return graph;
+}
+
 function Mapa() {
   const params = useSearchParams();
   const [books, setBooks] = useState<Book[]>([]);
@@ -66,6 +109,10 @@ function Mapa() {
   const [allNotes, setAllNotes] = useState<Note[] | null>(null);
   const [ideas, setIdeas] = useState(true);
   const [cross, setCross] = useState(true);
+  const [extras, setExtras] = useState<Extras>(SEM_EXTRAS);
+  const [verCursos, setVerCursos] = useState(true);
+  const [verCitacoes, setVerCitacoes] = useState(true);
+  const [verVerbetes, setVerVerbetes] = useState(true);
   const [query, setQuery] = useState("");
   const [hover, setHover] = useState<string | null>(null);
   const [selId, setSelId] = useState<string | null>(null);
@@ -83,14 +130,25 @@ function Mapa() {
   useEffect(() => {
     sb().from("books").select("*").order("title").then(({ data }) => setBooks((data as Book[]) ?? []));
     sb().from("notes").select("*").then(({ data }) => setAllNotes((data as Note[]) ?? []));
+    carregarExtras().then(setExtras);
   }, []);
   useEffect(() => { setSelId(null); }, [bookId]);
 
   const all = bookId === ALL;
   const book = books.find((b) => b.id === bookId);
   const notes = useMemo(() => (allNotes ?? []).filter((n) => bookId === ALL || n.book_id === bookId), [allNotes, bookId]);
-  const has = books.length > 0 && notes.length > 0;
-  const graph = useMemo(() => (has ? buildGraph(books, notes, cross, ideas) : { nodes: [], links: [] }), [has, books, notes, cross, ideas]);
+  // Os cursos não são de um livro: só aparecem na visão geral.
+  const shownExtras = useMemo<Extras>(() => {
+    const doLivro = (x: { book_id: string }) => bookId === ALL || x.book_id === bookId;
+    const cursos = verCursos && bookId === ALL ? extras.cursos : [];
+    return {
+      cursos, anotacoes: ideas ? extras.anotacoes : [],
+      citacoes: verCitacoes ? extras.citacoes.filter(doLivro) : [],
+      verbetes: verVerbetes ? extras.verbetes.filter(doLivro) : [],
+    };
+  }, [extras, bookId, ideas, verCursos, verCitacoes, verVerbetes]);
+  const has = (books.length > 0 && notes.length > 0) || shownExtras.cursos.length > 0;
+  const graph = useMemo(() => (has ? addExtras(buildGraph(books, notes, cross, ideas), notes, shownExtras) : { nodes: [], links: [] }), [has, books, notes, cross, ideas, shownExtras]);
 
   const fit = useCallback(() => {
     const ns = simRef.current?.nodes() ?? [];
@@ -111,9 +169,9 @@ function Mapa() {
     }
     const sim = forceSimulation<GNode, GLink>(graph.nodes)
       .force("link", forceLink<GNode, GLink>(graph.links).id((n) => n.id)
-        .distance((l) => (l.extra ? 140 : endId(l.source).startsWith("b:") ? 150 : 62))
+        .distance((l) => (l.extra ? 140 : endId(l.source).startsWith("b:") && endId(l.target).startsWith("t:") ? 150 : 62))
         .strength((l) => (l.extra ? 0.03 : 0.55)))
-      .force("charge", forceManyBody<GNode>().strength((n) => (n.kind === "ideia" ? -130 : -460)))
+      .force("charge", forceManyBody<GNode>().strength((n) => (n.r < 9 ? -130 : -460)))
       .force("collide", forceCollide<GNode>().radius((n) => n.r + 7))
       .force("x", forceX<GNode>(0).strength(0.045))
       .force("y", forceY<GNode>(0).strength(0.06))
@@ -221,7 +279,7 @@ function Mapa() {
     return s;
   }, [focus, graph]);
   const q = query.trim().toLowerCase();
-  const matches = (n: GNode) => !q || `${n.label} ${n.note?.body ?? ""} ${n.note?.tags.join(" ") ?? ""}`.toLowerCase().includes(q);
+  const matches = (n: GNode) => !q || `${n.label} ${n.note?.body ?? ""} ${n.note?.tags.join(" ") ?? ""} ${n.text ?? ""} ${n.sub ?? ""}`.toLowerCase().includes(q);
   const found = q ? graph.nodes.filter((n) => n.kind !== "livro" && matches(n)).length : 0;
 
   const picked = notes.find((n) => n.id === selId); // ideia aberta mesmo com as folhas escondidas
@@ -230,6 +288,7 @@ function Mapa() {
   const titleOfBook = (id: string) => books.find((b) => b.id === id)?.title ?? "";
   const ideasOf = (themeId: string) => notes.filter((n) => tagsOf(n).some((tag) => `t:${tag}` === themeId));
   const name = book?.title ?? "Todos os livros";
+  const curso = sel?.kind === "curso" ? extras.cursos.find((c) => `c:${c.id}` === sel.id) : undefined;
   const themeCount = graph.nodes.filter((n) => n.kind === "tema").length;
   const sharedCount = graph.nodes.filter((n) => n.shared).length;
 
@@ -274,7 +333,7 @@ function Mapa() {
         <div>
           <label className="lbl !mt-0" htmlFor="mb">Visualização</label>
           <select id="mb" className="field" value={bookId} onChange={(e) => setBookId(e.target.value)}>
-            <option value={ALL}>Todos os livros conectados</option>
+            <option value={ALL}>Todos os livros e cursos</option>
             {books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}
           </select>
         </div>
@@ -290,12 +349,21 @@ function Mapa() {
           <input type="checkbox" className="w-5 h-5 accent-nilo" checked={ideas} onChange={(e) => setIdeas(e.target.checked)} />
           Mostrar ideias
         </label>
+        {([["Cursos", verCursos, setVerCursos], ["Citações", verCitacoes, setVerCitacoes], ["Verbetes", verVerbetes, setVerVerbetes]] as const).map(([label, on, set]) => (
+          <label key={label} className="flex items-center gap-2 min-h-11 font-semibold">
+            <input type="checkbox" className="w-5 h-5 accent-nilo" checked={on} onChange={(e) => set(e.target.checked)} />
+            {label}
+          </label>
+        ))}
         {q && <p role="status" className="min-h-11 flex items-center text-tinta-2">{found} encontrados</p>}
       </div>
 
       {!allNotes && <p role="status" className="mt-6">Carregando…</p>}
-      {allNotes && !notes.length && <p className="mt-6">Ainda não há notas aqui. Adicione notas e o repertório aparece.</p>}
+      {allNotes && !has && <p className="mt-6">Ainda não há notas aqui. Adicione notas e o repertório aparece.</p>}
       {has && all && <p className="mt-2 text-tinta-2">{themeCount} temas, {sharedCount} deles ligando livros diferentes (os pontos claros).</p>}
+      {has && (
+        <p className="mt-1 text-sm text-tinta-2">Círculo: livro, tema ou ideia · Quadrado: curso e anotação · Losango: citação · Triângulo: verbete.</p>
+      )}
 
       {has && (
         <div ref={boxRef} className="relative mt-4 rounded-2xl overflow-hidden touch-none border-2 border-ouro/60 h-[76vh] min-h-105 bg-nilo-3">
@@ -319,22 +387,29 @@ function Mapa() {
               {graph.nodes.map((n) => {
                 const dim = (near && !near.has(n.id)) || (!!q && n.kind !== "livro" && !matches(n));
                 // Tema com muitas ideias: os rótulos se atropelariam; a lista aparece no painel e no zoom.
-                const showLabel = !dim && ((n.kind === "livro") || (n.kind === "tema" && (!all || !!n.shared || !!near?.has(n.id) || view.k > 0.9 || !!q)) || focus === n.id || (!!near?.has(n.id) && near.size <= 7) || view.k > 1.7 || (!!q && found <= 12));
-                const size_ = n.kind === "ideia" ? 11 : n.kind === "tema" ? 13 : 16;
-                const fs = size_ / Math.max(n.kind === "ideia" ? 0.8 : 0.5, Math.min(view.k, 1.6));
+                const showLabel = !dim && ((n.kind === "livro") || (n.kind === "curso") || (n.kind === "tema" && (!all || !!n.shared || !!near?.has(n.id) || view.k > 0.9 || !!q)) || focus === n.id || (!!near?.has(n.id) && near.size <= 7) || view.k > 1.7 || (!!q && found <= 12));
+                const folha = n.r < 9; // ideia, anotação, citação ou verbete
+                const size_ = n.kind === "tema" ? 13 : n.kind === "livro" || n.kind === "curso" ? 16 : 11;
+                const fs = size_ / Math.max(folha ? 0.8 : 0.5, Math.min(view.k, 1.6));
                 return (
                   <g key={n.id} data-id={n.id} transform={`translate(${n.x ?? 0} ${n.y ?? 0})`} opacity={dim ? 0.13 : 1}
-                    role="button" tabIndex={0} className="!outline-none" aria-label={`${n.kind === "livro" ? "Livro" : n.kind === "tema" ? "Tema" : "Ideia"}: ${n.label}`}
+                    role="button" tabIndex={0} className="!outline-none" aria-label={`${KIND[n.kind]}: ${n.label}`}
                     style={{ cursor: "pointer", transition: "opacity .18s" }}
                     onPointerEnter={(e) => e.pointerType === "mouse" && setHover(n.id)} onPointerLeave={() => setHover(null)}
                     onFocus={() => setHover(n.id)} onBlur={() => setHover(null)}
                     onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setSelId(n.id))}>
-                    <circle r={n.r + 7} fill={n.color} opacity={focus === n.id ? 0.35 : n.kind === "ideia" ? 0.08 : 0.16} />
-                    <circle r={n.r} fill={n.color} stroke={selId === n.id ? "#fff" : "none"} strokeWidth={3} />
+                    <circle r={n.r + 7} fill={n.color} opacity={focus === n.id ? 0.35 : folha ? 0.08 : 0.16} />
+                    {n.kind === "curso" || n.kind === "anotacao" ? (
+                      <rect x={-n.r * 0.9} y={-n.r * 0.9} width={n.r * 1.8} height={n.r * 1.8} rx={n.r * 0.25} fill={n.color} stroke={selId === n.id ? "#fff" : "none"} strokeWidth={3} />
+                    ) : n.kind === "citacao" || n.kind === "verbete" ? (
+                      <path d={n.kind === "citacao" ? `M0 ${-n.r * 1.3}L${n.r * 1.3} 0 0 ${n.r * 1.3} ${-n.r * 1.3} 0z` : `M0 ${-n.r * 1.3}L${n.r * 1.2} ${n.r * 0.8} ${-n.r * 1.2} ${n.r * 0.8}z`} fill={n.color} stroke={selId === n.id ? "#fff" : "none"} strokeWidth={3} />
+                    ) : (
+                      <circle r={n.r} fill={n.color} stroke={selId === n.id ? "#fff" : "none"} strokeWidth={3} />
+                    )}
                     {showLabel && (
                       <text y={n.r + fs + 3} textAnchor="middle" fontSize={fs} fontFamily="system-ui, sans-serif"
-                        fontWeight={n.kind === "ideia" ? 400 : 700} fill="#faf5e9" stroke={BG} strokeWidth={4} paintOrder="stroke">
-                        {clip(n.label, focus === n.id ? 70 : n.kind === "ideia" ? 30 : 24)}
+                        fontWeight={folha ? 400 : 700} fill="#faf5e9" stroke={BG} strokeWidth={4} paintOrder="stroke">
+                        {clip(n.label, focus === n.id ? 70 : folha ? 30 : 24)}
                       </text>
                     )}
                   </g>
@@ -359,7 +434,7 @@ function Mapa() {
               className="absolute right-3 top-3 bottom-3 w-[min(21rem,calc(100%-1.5rem))] overflow-y-auto rounded-xl bg-papel text-tinta p-4 shadow-2xl touch-auto space-y-3 border-t-4"
               style={{ borderTopColor: sel.color }}>
               <div className="flex justify-between gap-2">
-                <p className="text-xs font-bold uppercase tracking-widest text-tinta-2">{sel.kind === "livro" ? "Livro" : sel.kind === "tema" ? "Tema" : "Ideia-chave"}</p>
+                <p className="text-xs font-bold uppercase tracking-widest text-tinta-2">{KIND[sel.kind]}</p>
                 <button className="min-w-11 min-h-11 -mt-3 -mr-2 text-xl" onClick={() => setSelId(null)} aria-label="Fechar detalhe">✕</button>
               </div>
               <h2 className="font-serif !mt-0">{sel.label}</h2>
@@ -371,6 +446,25 @@ function Mapa() {
                   <div><p className="font-semibold">Onde posso usar isso?</p><p className={sel.note.use_case ? "" : "text-tinta-2"}>{sel.note.use_case || "Ainda não preenchido."}</p></div>
                 </>
               )}
+              {(sel.kind === "citacao" || sel.kind === "verbete" || sel.kind === "anotacao") && (
+                <>
+                  <p className="whitespace-pre-wrap">{sel.text}</p>
+                  {sel.sub && <p className="text-sm text-tinta-2">{sel.sub}</p>}
+                  <Link className="underline" href={sel.kind === "citacao" ? "/citacoes" : sel.kind === "verbete" ? "/glossario" : "/anotacoes"}>
+                    {sel.kind === "citacao" ? "Ver em Citações" : sel.kind === "verbete" ? "Ver no Glossário" : "Ver em Anotações"}
+                  </Link>
+                </>
+              )}
+              {curso && (() => {
+                const own = extras.anotacoes.filter((a) => a.course_id === curso.id);
+                return (
+                  <>
+                    <p>{[curso.provider, CURSO_STATUS[curso.status]].filter(Boolean).join(" · ")}</p>
+                    <p>{progresso({ ...curso, lessons_done: aulasAlcancadas(curso, own) })}% concluído · {own.length} {own.length === 1 ? "anotação" : "anotações"}</p>
+                    <Link className="btn inline-block" href={`/cursos/${curso.id}`}>Abrir curso</Link>
+                  </>
+                );
+              })()}
               {sel.kind === "tema" && (
                 <ul className="space-y-2">
                   {ideasOf(sel.id).map((n) => (
