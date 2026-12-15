@@ -71,6 +71,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!requireLogin);
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(0);
+  const [cfg, setCfg] = useState(false); // painel de configurações aberto
   const [logado, setLogado] = useState(false); // entrou pela tela de usuário e senha
   useEffect(() => setLogado(document.cookie.includes("papiro_logado=1")), [path]);
   const configured = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -92,6 +93,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
       .then(({ data }) => setDue(data?.length ?? 0));
   }, [ready, path]);
 
+  async function sair() {
+    if (requireLogin) await sb().auth.signOut();
+    if (logado) await fetch("/sair", { method: "POST", redirect: "manual" }).catch(() => {});
+    location.replace(requireLogin ? "/login" : "/entrar");
+  }
+
   if (!ready) return <p className="p-6" role="status">Carregando…</p>;
 
   return (
@@ -105,7 +112,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <nav id="menu" aria-label="Principal"
         className={`side ${open ? "block" : "hidden"} md:block md:w-68 md:shrink-0 md:sticky md:top-0 md:h-screen overflow-y-auto bg-nilo-2 text-papel px-3 pb-6`}>
         <p className="hidden md:flex items-center gap-2 font-serif text-2xl py-5 mb-1 border-b border-white/15 px-2"><Logo size={32} /> Papiro</p>
-        <BotaoTema className="mt-3" />
         {GROUPS.map((g) => (
           <div key={g.title} style={{ "--gc": g.color } as React.CSSProperties}>
             <p className="text-xs font-bold uppercase tracking-widest px-3 mt-5 mb-1" style={{ color: g.color }}>{g.title}</p>
@@ -130,16 +136,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
             </ul>
           </div>
         ))}
-        {requireLogin && (
-          <button className="mt-6 w-full min-h-11 rounded-lg border-2 border-white/40 font-semibold hover:bg-white/10"
-            onClick={async () => { await sb().auth.signOut(); router.replace("/login"); }}>Sair</button>
-        )}
-        {logado && (
-          <form method="post" action="/sair">
-            <button className="mt-6 w-full min-h-11 rounded-lg border-2 border-white/40 font-semibold hover:bg-white/10">Sair</button>
-          </form>
-        )}
-      </nav>
+        <div className="mt-6 border-t border-white/15 pt-4">
+          <button type="button" aria-expanded={cfg} aria-controls="config" onClick={() => setCfg(!cfg)}
+            className="w-full min-h-11 rounded-lg border border-white/25 font-semibold text-[15px] hover:bg-white/10 cursor-pointer flex items-center justify-center gap-2">
+            <span aria-hidden="true">⚙</span> Configurações
+          </button>
+          {cfg && (
+            <div id="config" className="mt-2 space-y-2">
+              <BotaoTema />
+              {(requireLogin || logado) && (
+                <button type="button" onClick={sair}
+                  className="w-full min-h-11 rounded-lg border-2 border-white/40 font-semibold hover:bg-white/10 cursor-pointer">Sair</button>
+              )}
+            </div>
+          )}
+        </div>      </nav>
 
       <main id="conteudo" className={`flex-1 min-w-0 p-4 md:p-8 ${path.startsWith("/livro/") || path === "/preceptor" ? "" : "max-w-6xl"}`}>
         {!configured && path !== "/preceptor" && !path.startsWith("/cursos") && path !== "/anotacoes" && (
