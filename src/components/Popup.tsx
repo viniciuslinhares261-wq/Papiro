@@ -13,7 +13,7 @@ export function Popup({ label, onClose, children }: { label: string; onClose: ()
   }, []);
   return (
     <dialog ref={ref} aria-label={label} onCancel={(e) => { e.preventDefault(); onClose(); }}
-      className="m-auto w-[min(36rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[.9rem] bg-transparent p-0 text-inherit backdrop:bg-black/60">
+      className="m-auto w-[min(56rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-1.5rem)] overflow-y-auto rounded-[.9rem] bg-transparent p-0 text-inherit backdrop:bg-black/60">
       {children}
     </dialog>
   );
