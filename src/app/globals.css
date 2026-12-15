@@ -6,35 +6,35 @@
   --color-papel-2: #e8e8e8;
   --color-tinta: #242526;
   --color-tinta-2: #626364;
-  --color-nilo: #242526;
+  --color-nilo: #6c45d6;
   --color-nilo-2: #202122;
   --color-argila: #a8482a;
   --color-nilo-3: #121314;
-  --color-ouro: #8a8b8c;
-  --color-ocre: #4a4b4c;
-  --color-lazurita: #37383a;
-  --color-junco: #7a7b7c;
-  --color-faianca: #5a5b5c;
+  --color-ouro: #9a7ae6;
+  --color-ocre: #5b38b8;
+  --color-lazurita: #4c2f99;
+  --color-junco: #8b69dd;
+  --color-faianca: #7650cc;
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-serif: Georgia, "Times New Roman", serif;
 }
 
 /* Superfícies que mudam entre o modo claro e o escuro. */
 :root {
-  --sup: #fff; --borda: #dcdcdc; --borda-campo: #b4b5b6; --na-nilo: #fff; --btn-hover: #000;
+  --sup: #fff; --borda: #dcdcdc; --borda-campo: #b4b5b6; --na-nilo: #fff; --btn-hover: #5a35bd;
   --prateleira: #b4b5b6; --rolagem: #c4c5c6;
-  --cal-vazio: #e8e8e8; --cal-leitura: #626364; --cal-revisao: #a8a9aa; --cal-ambos: #242526;
+  --cal-vazio: #e8e8e8; --cal-leitura: #6c45d6; --cal-revisao: #b9a2f0; --cal-ambos: #242526;
 }
 /* Modo escuro: cinzas neutros. */
 html[data-tema="escuro"] {
   color-scheme: dark;
   --color-papel: #121314; --color-papel-2: #373839; --color-tinta: #d4d4d4; --color-tinta-2: #9d9d9d;
-  --color-nilo: #d4d4d4; --color-nilo-2: #191a1b; --color-nilo-3: #121314;
-  --color-argila: #e58a6b; --color-ouro: #6a6b6c; --color-ocre: #bdbdbd;
-  --color-lazurita: #c4c5c6; --color-junco: #9d9d9d; --color-faianca: #b4b5b6;
-  --sup: #202122; --borda: #2a2b2c; --borda-campo: #4a4b4c; --na-nilo: #121314; --btn-hover: #fff;
+  --color-nilo: #a882ff; --color-nilo-2: #191a1b; --color-nilo-3: #121314;
+  --color-argila: #e58a6b; --color-ouro: #6f55ad; --color-ocre: #b99bff;
+  --color-lazurita: #c3a9ff; --color-junco: #9173d6; --color-faianca: #b296f5;
+  --sup: #202122; --borda: #2a2b2c; --borda-campo: #4a4b4c; --na-nilo: #121314; --btn-hover: #bb9cff;
   --prateleira: #4a4b4c; --rolagem: #4a4b4c;
-  --cal-vazio: #2a2b2c; --cal-leitura: #9d9d9d; --cal-revisao: #5a5b5c; --cal-ambos: #f0f0f0;
+  --cal-vazio: #2a2b2c; --cal-leitura: #a882ff; --cal-revisao: #5d4799; --cal-ambos: #f0f0f0;
 }
 @layer utilities {
   /* :where mantém o peso baixo, para os estados de hover e foco continuarem valendo. */
@@ -54,8 +54,8 @@ html[data-tema="escuro"] .focus\:bg-white:focus { background-color: var(--sup); 
 /* Marcadores de texto são claros nos dois modos. */
 html[data-tema="escuro"] mark { color: #2b2118; }
 /* Desenhos do logotipo, do preceptor e da estante que usam o verde. */
-html[data-tema="escuro"] svg [fill="#1f5c4a"] { fill: #4a4b4c; }
-html[data-tema="escuro"] svg [stroke="#1f5c4a"] { stroke: #9d9d9d; }
+html[data-tema="escuro"] svg [fill="#1f5c4a"] { fill: #4b3a78; }
+html[data-tema="escuro"] svg [stroke="#1f5c4a"] { stroke: #a882ff; }
 /* Contorno dos nomes no Repertório acompanha o fundo. */
 svg [stroke="#0f2f25"] { stroke: var(--color-nilo-3); }
 .so-escuro, html[data-tema="escuro"] .so-claro { display: none; }
@@ -191,3 +191,5 @@ html[data-tema="escuro"] { --obs-lado: #202122; --obs-barra: #191a1b; }
   .obs-faixa { width: 2.75rem; }
   .obs-lado, .obs-lado.fechado { left: 2.75rem; }
 }
+/* Links sublinhados em roxo. */
+.obs main a.underline, .obs main button.underline { color: var(--color-nilo); }
