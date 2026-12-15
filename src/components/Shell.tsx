@@ -1,14 +1,19 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { dateStr } from "@/lib/srs";
+import { carregarCursos } from "@/lib/cursos";
+import { PainelContexto } from "./PainelContexto";
 import { Logo } from "./Logo";
 import { Preceptor } from "./Preceptor";
 import { BotaoTema } from "./Tema";
 
 const ICONS: Record<string, string> = {
+  lado: "M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M9 3v18",
+  busca: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3",
+  ajustes: "M4 6h10 M18 6h2 M4 12h4 M12 12h8 M4 18h12 M16 4v4 M10 10v4 M18 16v4",
   preceptor: "M22 10 12 5 2 10l10 5 10-5z M6 12v5c3 2.5 9 2.5 12 0v-5",
   estante: "M16 6l4 14 M12 6v14 M8 8v12 M4 4v16",
   notas: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6",
@@ -62,6 +67,12 @@ function Icon({ name }: { name: keyof typeof ICONS }) {
   );
 }
 
+type Arquivo = { nome: string; href: string };
+const PAGINAS: Arquivo[] = GROUPS.flatMap((g) => g.items.map((i) => ({ nome: i.label, href: i.href })));
+const EXTRAS: Arquivo[] = [{ nome: "Exportar", href: "/exportar" }, { nome: "Importar notas", href: "/notas/importar" }];
+const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Layout em estilo de cofre de notas: faixa de atalhos, arquivos, abas, página e painel de ligações. */
 export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
@@ -69,10 +80,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // Com Supabase ligado o login e sempre obrigatorio; sem ele (modo demonstracao) o acesso e feito pela senha do servidor.
   const requireLogin = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
   const [ready, setReady] = useState(!requireLogin);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); // arquivos abertos no celular
+  const [lado, setLado] = useState(true); // arquivos visíveis no computador
   const [due, setDue] = useState(0);
   const [cfg, setCfg] = useState(false); // painel de configurações aberto
   const [logado, setLogado] = useState(false); // entrou pela tela de usuário e senha
+  const [livros, setLivros] = useState<Arquivo[]>([]);
+  const [cursos, setCursos] = useState<Arquivo[]>([]);
+  const [abas, setAbas] = useState<string[]>([]);
+  const [busca, setBusca] = useState("");
+  const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => setLogado(document.cookie.includes("papiro_logado=1")), [path]);
   const configured = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
 
@@ -84,14 +101,55 @@ export function Shell({ children }: { children: React.ReactNode }) {
     });
   }, [router, requireLogin]);
 
-  useEffect(() => setOpen(false), [path]);
+  useEffect(() => { setOpen(false); setCfg(false); dialogo.current?.close(); }, [path]);
 
-  // Selo com a quantidade de cartões vencidos, ao lado de "Revisão".
+  // Selo de revisão e os "arquivos" de livros e cursos.
   useEffect(() => {
     if (!ready) return;
     sb().from("notes").select("id").lte("next_review", dateStr()).neq("question", "")
       .then(({ data }) => setDue(data?.length ?? 0));
+    sb().from("books").select("id,title").order("title")
+      .then(({ data }) => setLivros(((data ?? []) as { id: string; title: string }[]).map((b) => ({ nome: b.title, href: `/livro/${b.id}` }))));
+    carregarCursos()
+      .then(({ courses }) => setCursos(courses.map((c) => ({ nome: c.title, href: `/cursos/${c.id}` }))))
+      .catch(() => {});
   }, [ready, path]);
+
+  // Cada página visitada vira uma aba (guardadas enquanto o navegador estiver aberto).
+  useEffect(() => {
+    let antes: string[] = [];
+    try { antes = JSON.parse(sessionStorage.getItem("papiro-abas") ?? "[]"); } catch {}
+    const agora = antes.includes(path) ? antes : [...antes, path].slice(-8);
+    sessionStorage.setItem("papiro-abas", JSON.stringify(agora));
+    setAbas(agora);
+  }, [path]);
+
+  useEffect(() => { setLado(localStorage.getItem("papiro-lado") !== "fechado"); }, []);
+
+  function abrirBusca() {
+    setBusca("");
+    if (!dialogo.current?.open) dialogo.current?.showModal();
+  }
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === "k" || e.key.toLowerCase() === "o")) { e.preventDefault(); abrirBusca(); }
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, []);
+
+  function alternarLado() {
+    if (window.matchMedia("(max-width: 767px)").matches) return setOpen(!open);
+    localStorage.setItem("papiro-lado", lado ? "fechado" : "aberto");
+    setLado(!lado);
+  }
+
+  function fecharAba(href: string) {
+    const resto = abas.filter((a) => a !== href);
+    sessionStorage.setItem("papiro-abas", JSON.stringify(resto));
+    setAbas(resto);
+    if (href === path) router.push(resto[Math.max(0, abas.indexOf(href) - 1)] ?? "/estante");
+  }
 
   async function sair() {
     if (requireLogin) await sb().auth.signOut();
@@ -101,65 +159,108 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   if (!ready) return <p className="p-6" role="status">Carregando…</p>;
 
+  const todos = [...PAGINAS, ...EXTRAS, ...livros, ...cursos];
+  const nomeDe = (href: string) => todos.find((a) => a.href === href)?.nome ?? (href.startsWith("/livro/") ? "Livro" : href.startsWith("/cursos/") ? "Curso" : "Página");
+  const achados = todos.filter((a) => semAcento(a.nome).includes(semAcento(busca.trim())));
+  const [, secao, id] = path.split("/");
+  const contexto = (secao === "livro" || secao === "cursos") && id ? { tipo: secao as "livro" | "cursos", id } : null;
+
+  const arquivo = (a: Arquivo, icon?: keyof typeof ICONS) => (
+    <li key={a.href}>
+      <Link href={a.href} aria-current={path === a.href ? "page" : undefined} className="obs-arq">
+        {icon && <Icon name={icon} />}
+        <span className="flex-1 truncate">{a.nome}</span>
+        {icon === "revisao" && due > 0 && <span className="obs-selo">{due}<span className="sr-only"> cartões para revisar</span></span>}
+      </Link>
+    </li>
+  );
+  const atalho = (rotulo: string, icon: keyof typeof ICONS, aoClicar: () => void, extra?: React.ReactNode) => (
+    <button type="button" className="obs-atalho" title={rotulo} aria-label={rotulo} onClick={aoClicar}><Icon name={icon} />{extra}</button>
+  );
+
   return (
-    <div className={`min-h-screen md:flex acc-${GROUPS.find((g) => g.items.some((i) => path.startsWith(i.href)))?.acc ?? 0}`}>
-      <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white">Ir para o conteúdo</a>
-      <header className="md:hidden flex items-center justify-between p-3 bg-nilo-2 text-papel">
-        <span className="font-serif text-xl flex items-center gap-2"><Logo size={28} /> Papiro</span>
-        <button className="btn sec" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>Menu</button>
-      </header>
+    <div className={`obs acc-${GROUPS.find((g) => g.items.some((i) => path.startsWith(i.href)))?.acc ?? 0}`}>
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-3 focus:bg-white">Ir para o conteúdo</a>
 
-      <nav id="menu" aria-label="Principal"
-        className={`side ${open ? "block" : "hidden"} md:block md:w-68 md:shrink-0 md:sticky md:top-0 md:h-screen overflow-y-auto bg-nilo-2 text-papel px-3 pb-6`}>
-        <p className="hidden md:flex items-center gap-2 font-serif text-2xl py-5 mb-1 border-b border-white/15 px-2"><Logo size={32} /> Papiro</p>
-        {GROUPS.map((g) => (
-          <div key={g.title} style={{ "--gc": g.color } as React.CSSProperties}>
-            <p className="text-xs font-bold uppercase tracking-widest px-3 mt-5 mb-1" style={{ color: g.color }}>{g.title}</p>
-            <ul className="space-y-1">
-              {g.items.map((n) => {
-                const active = path.startsWith(n.href);
-                return (
-                  <li key={n.href}>
-                    <Link href={n.href} aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-lg border-l-4 px-3 py-2.5 text-[15px] ${active ? "bg-white/15 font-bold border-[color:var(--gc)]" : "border-transparent hover:bg-white/10 font-medium"}`}>
-                      <span style={{ color: "var(--gc)" }}><Icon name={n.icon} /></span>
-                      <span className="flex-1">{n.label}</span>
-                      {n.icon === "revisao" && due > 0 && (
-                        <span className="min-w-6 text-center rounded-full bg-argila text-white text-xs font-bold px-1.5 py-0.5">
-                          {due}<span className="sr-only"> cartões para revisar</span>
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
+      <nav className="obs-faixa" aria-label="Atalhos">
+        {atalho("Mostrar ou esconder arquivos", "lado", alternarLado)}
+        {atalho("Abrir rápido (Ctrl+K)", "busca", abrirBusca)}
+        {atalho("Repertório", "mapa", () => router.push("/mapa"))}
+        {atalho(due ? `Revisão (${due})` : "Revisão", "revisao", () => router.push("/revisao"), due > 0 && <i className="obs-ponto" />)}
+        {atalho("Preceptor", "preceptor", () => router.push("/preceptor"))}
+        <span className="flex-1" />
+        <button type="button" className="obs-atalho" title="Configurações" aria-label="Configurações" aria-expanded={cfg} aria-controls="config" onClick={() => setCfg(!cfg)}><Icon name="ajustes" /></button>
+        {cfg && (
+          <div id="config" className="obs-config">
+            <BotaoTema />
+            {(requireLogin || logado) && <button type="button" onClick={sair} className="btn sec w-full">Sair</button>}
           </div>
-        ))}
-        <div className="mt-6 border-t border-white/15 pt-4">
-          <button type="button" aria-expanded={cfg} aria-controls="config" onClick={() => setCfg(!cfg)}
-            className="w-full min-h-11 rounded-lg border border-white/25 font-semibold text-[15px] hover:bg-white/10 cursor-pointer flex items-center justify-center gap-2">
-            <span aria-hidden="true">⚙</span> Configurações
-          </button>
-          {cfg && (
-            <div id="config" className="mt-2 space-y-2">
-              <BotaoTema />
-              {(requireLogin || logado) && (
-                <button type="button" onClick={sair}
-                  className="w-full min-h-11 rounded-lg border-2 border-white/40 font-semibold hover:bg-white/10 cursor-pointer">Sair</button>
-              )}
-            </div>
-          )}
-        </div>      </nav>
-
-      <main id="conteudo" className={`flex-1 min-w-0 p-4 md:p-8 ${path.startsWith("/livro/") || path === "/preceptor" ? "" : "max-w-6xl"}`}>
-        {!configured && path !== "/preceptor" && !path.startsWith("/cursos") && path !== "/anotacoes" && (
-          <p role="status" className="card mb-5 !bg-papel-2 border-argila !py-3">
-            <strong>Modo demonstração.</strong> Você está vendo as notas dos seus livros como exemplo, somente para visualização. Nada é salvo até conectar o Supabase no <code>.env.local</code> (veja o README).
-          </p>
         )}
-        {children}
-      </main>
+      </nav>
+
+      <nav id="menu" aria-label="Principal" className={`obs-lado ${open ? "aberto" : ""} ${lado ? "" : "fechado"}`}>
+        <p className="flex items-center gap-2 font-serif text-xl px-2 py-2"><Logo size={26} /> Papiro</p>
+        <button type="button" className="obs-busca" onClick={abrirBusca}>Abrir rápido… <kbd>Ctrl K</kbd></button>
+        {GROUPS.map((g) => (
+          <details key={g.title} open>
+            <summary>{g.title}</summary>
+            <ul>{g.items.map((n) => arquivo({ nome: n.label, href: n.href }, n.icon))}</ul>
+          </details>
+        ))}
+        <details>
+          <summary>Livros ({livros.length})</summary>
+          <ul>{livros.map((a) => arquivo(a))}</ul>
+        </details>
+        <details>
+          <summary>Meus cursos ({cursos.length})</summary>
+          <ul>{cursos.map((a) => arquivo(a))}</ul>
+        </details>
+      </nav>
+
+      <div className="obs-centro">
+        <div className="obs-abas" role="navigation" aria-label="Abas abertas">
+          {abas.map((href) => (
+            <span key={href} className={`obs-aba ${href === path ? "on" : ""}`}>
+              <Link href={href} aria-current={href === path ? "page" : undefined}>{nomeDe(href)}</Link>
+              {abas.length > 1 && <button type="button" aria-label={`Fechar ${nomeDe(href)}`} onClick={() => fecharAba(href)}>×</button>}
+            </span>
+          ))}
+        </div>
+
+        <div className="flex flex-1 min-w-0">
+          <main id="conteudo" className="flex-1 min-w-0 p-3 md:p-8">
+            <div className={path.startsWith("/livro/") || path === "/preceptor" ? "" : "max-w-6xl mx-auto"}>
+              {!configured && path !== "/preceptor" && !path.startsWith("/cursos") && path !== "/anotacoes" && (
+                <p role="status" className="card mb-5 !bg-papel-2 border-argila !py-3">
+                  <strong>Modo demonstração.</strong> Você está vendo as notas dos seus livros como exemplo, somente para visualização. Nada é salvo até conectar o Supabase no <code>.env.local</code> (veja o README).
+                </p>
+              )}
+              {children}
+            </div>
+          </main>
+          {contexto && <PainelContexto {...contexto} />}
+        </div>
+
+        <footer className="obs-status">
+          <span>{nomeDe(path)}</span>
+          <span>{livros.length} livros</span>
+          <span>{cursos.length} cursos</span>
+          <span>{due} para revisar</span>
+        </footer>
+      </div>
+
+      <dialog ref={dialogo} className="obs-dialogo" aria-label="Abrir rápido" onClick={(e) => e.target === e.currentTarget && dialogo.current?.close()}>
+        <form className="p-2" onSubmit={(e) => { e.preventDefault(); if (achados[0]) { dialogo.current?.close(); router.push(achados[0].href); } }}>
+          <input autoFocus className="field" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Página, livro ou curso…" aria-label="Buscar" />
+          <ul className="max-h-[46vh] overflow-y-auto mt-2">
+            {achados.map((a) => (
+              <li key={a.href}><Link href={a.href} className="obs-arq" onClick={() => dialogo.current?.close()}>{a.nome}</Link></li>
+            ))}
+            {!achados.length && <li className="p-2 text-tinta-2">Nada encontrado.</li>}
+          </ul>
+        </form>
+      </dialog>
+
       {path !== "/preceptor" && <Preceptor />}
     </div>
   );

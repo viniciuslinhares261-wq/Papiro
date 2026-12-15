@@ -176,7 +176,7 @@ export default function PaginaPreceptor() {
   const campo = "field !min-h-11 !py-2";
 
   return (
-    <div className="pagina-preceptor mx-auto w-full max-w-4xl flex flex-col min-h-[calc(100dvh-6.5rem)] md:min-h-[calc(100dvh-4rem)]">
+    <div className="pagina-preceptor mx-auto w-full max-w-4xl flex flex-col min-h-[calc(100dvh-6rem)] md:min-h-[calc(100dvh-8rem)]">
       <header className="sticky top-0 z-10 -mt-4 md:-mt-8 flex items-center gap-3 bg-papel py-3 border-b border-[#e6dcc0]">
         <Retrato size={44} />
         <div className="flex-1 min-w-0">
