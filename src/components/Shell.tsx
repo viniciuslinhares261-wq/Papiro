@@ -66,7 +66,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const path = usePathname();
   // Login desligado por enquanto. Para reativar: NEXT_PUBLIC_REQUIRE_LOGIN=true no .env.local.
-  const requireLogin = process.env.NEXT_PUBLIC_REQUIRE_LOGIN === "true";
+  // Com Supabase ligado o login e sempre obrigatorio; sem ele (modo demonstracao) o acesso e feito pela senha do servidor.
+  const requireLogin = !!process.env.NEXT_PUBLIC_SUPABASE_URL;
   const [ready, setReady] = useState(!requireLogin);
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(0);
