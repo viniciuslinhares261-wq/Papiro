@@ -43,7 +43,7 @@ function tables(): Promise<Tables> {
     const bookId = (livro: string) => `demo-livro-${titles.indexOf(titleOf(livro)) + 1}`;
     const books: Row[] = titles.map((title, i) => ({
       id: `demo-livro-${i + 1}`, title, author: INFO[title]?.author ?? "", cover_url: capas[slug(title)] ?? null, cover_path: null,
-      total_pages: null, current_page: 0, started_on: rows.find((r) => titleOf(r.livro) === title)?.note_date ?? null,
+      total_pages: title === "Antifrágil" ? 616 : null, current_page: 0, started_on: rows.find((r) => titleOf(r.livro) === title)?.note_date ?? null,
       finished_on: null, status: INFO[title]?.status ?? "lido", pdf_path: null,
       created_at: `2026-12-06T12:0${i}:00Z`,
     }));

@@ -10,10 +10,12 @@ import { CoverPicker } from "@/components/CoverPicker";
 import { ShelfDecor } from "@/components/ShelfDecor";
 import { BotaoFixar } from "@/components/BotaoFixar";
 import { ordenar } from "@/lib/fixar";
+import { paginaAlcancada, progressoLivro } from "@/lib/progresso";
 import { usePrateleira } from "@/lib/prateleira";
 
 export default function Estante() {
   const [books, setBooks] = useState<Book[]>([]);
+  const [paginas, setPaginas] = useState<{ book_id: string; chapter_page: string | null }[]>([]); // para o progresso
   const [filter, setFilter] = useState<Status | "todos">("todos");
   const [q, setQ] = useState("");
   const [adding, setAdding] = useState(false);
@@ -22,6 +24,8 @@ export default function Estante() {
   const load = useCallback(async () => {
     const { data } = await sb().from("books").select("*");
     setBooks(ordenar((data as Book[]) ?? []));
+    const notas = await sb().from("notes").select("book_id,chapter_page");
+    setPaginas(notas.data ?? []);
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -66,7 +70,9 @@ export default function Estante() {
           <ul ref={shelfRef}>
             {slots.map((b) => {
               if (typeof b === "number") return <ShelfDecor key={"enfeite-" + b} index={b} />;
-              const pct = b.total_pages ? Math.min(100, Math.round((b.current_page / b.total_pages) * 100)) : b.status === "lido" ? 100 : 0;
+              const pagina = paginaAlcancada(b, paginas.filter((n) => n.book_id === b.id));
+              const pct = progressoLivro(b, pagina);
+              const temPct = b.status === "lido" || !!b.total_pages;
               return (
                 <li key={b.id}>
                   <CoverPicker book={b} onChange={load} compact>
@@ -77,14 +83,11 @@ export default function Estante() {
                   <div className="shelf-label">
                     <p className="truncate font-semibold" title={b.title}>{b.title}</p>
                     <p className="truncate text-tinta-2" title={b.author}>{b.author || "Autor não informado"}</p>
-                    {/* Progresso só onde há o que acompanhar. */}
-                    {b.status === "lendo" ? (
-                      <div className="h-1 mt-1.5 rounded bg-papel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso de ${b.title}: ${pct}%`}>
-                        <div className="h-full rounded bg-nilo" style={{ width: `${pct}%` }} />
-                      </div>
-                    ) : null}
+                    <div className="h-1 mt-1.5 rounded bg-papel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso de ${b.title}: ${pct}%`}>
+                      <div className="h-full rounded bg-nilo" style={{ width: `${pct}%` }} />
+                    </div>
                     <div className="flex items-center justify-between gap-1">
-                      <p className="text-tinta-2">{b.status === "lendo" ? `Lendo · ${pct}%` : STATUS_LABEL[b.status]}</p>
+                      <p className="text-tinta-2">{STATUS_LABEL[b.status]}{b.status !== "quero_ler" || pagina ? (temPct ? ` · ${pct}%` : pagina ? ` · p. ${pagina}` : "") : ""}</p>
                       <BotaoFixar book={b} onChange={load} />
                     </div>
                   </div>

@@ -6,6 +6,7 @@ import { CursoForm } from "@/components/CursoForm";
 import { ItemAnotacao } from "@/components/ItemAnotacao";
 import { CursoPoster } from "@/components/CursoPoster";
 import { CursoCapa } from "@/components/CursoCapa";
+import { aulasAlcancadas } from "@/lib/progresso";
 import { carregarCursos, CURSO_STATUS, excluirCurso, progresso, salvarAnotacao, salvarCurso, type Anotacao, type Curso } from "@/lib/cursos";
 
 export default function PaginaCurso() {
@@ -34,9 +35,12 @@ export default function PaginaCurso() {
 
   if (course === undefined) return <p role="status">Carregando…</p>;
   if (!course) return <p>{err || "Curso não encontrado."} <Link href="/cursos" className="underline">Voltar ao Hub</Link></p>;
-  const pct = progresso(course);
+  const feitas = aulasAlcancadas(course, notes);
+  const anotadas = aulasAlcancadas({ ...course, lessons_done: 0 }, notes); // o que as anotações já garantem
+  const visto = { ...course, lessons_done: feitas };
+  const pct = progresso(visto);
   const step = (delta: number) => run(() => {
-    const done = Math.max(0, Math.min(course.lessons_total, course.lessons_done + delta));
+    const done = Math.max(0, Math.min(course.lessons_total, feitas + delta));
     const { id: _id, created_at: _c, ...rest } = course;
     return salvarCurso({ ...rest, lessons_done: done, status: done >= course.lessons_total ? "concluido" : done > 0 ? "fazendo" : course.status }, course.id);
   });
@@ -53,7 +57,7 @@ export default function PaginaCurso() {
       <div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-start">
         <div className="w-44 shrink-0">
           <CursoCapa curso={course} onChange={load}>
-            <CursoPoster curso={course} />
+            <CursoPoster curso={visto} />
           </CursoCapa>
         </div>
         <div className="min-w-0 flex-1">
@@ -74,9 +78,9 @@ export default function PaginaCurso() {
           {course.lessons_total > 0 && (
             <div className="card mt-4 !p-4">
               <div className="flex items-center gap-3">
-                <p className="flex-1 font-semibold">{course.lessons_done} de {course.lessons_total} aulas · {pct}%</p>
-                <button className="btn sec !min-h-9 !px-3 !py-1" aria-label="Desmarcar uma aula" disabled={course.lessons_done <= 0} onClick={() => step(-1)}>−</button>
-                <button className="btn !min-h-9 !px-3 !py-1" disabled={course.lessons_done >= course.lessons_total} onClick={() => step(1)}>+ Aula concluída</button>
+                <p className="flex-1 font-semibold">{feitas} de {course.lessons_total} aulas · {pct}%</p>
+                <button className="btn sec !min-h-9 !px-3 !py-1" aria-label="Desmarcar uma aula" disabled={feitas <= anotadas} onClick={() => step(-1)}>−</button>
+                <button className="btn !min-h-9 !px-3 !py-1" disabled={feitas >= course.lessons_total} onClick={() => step(1)}>+ Aula concluída</button>
               </div>
               <div className="h-2 mt-2 rounded bg-papel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso do curso">
                 <div className="h-2 rounded bg-nilo" style={{ width: `${pct}%` }} />

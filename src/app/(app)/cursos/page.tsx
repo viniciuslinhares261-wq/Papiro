@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CursoForm } from "@/components/CursoForm";
 import { CursoPoster } from "@/components/CursoPoster";
 import { CursoCapa } from "@/components/CursoCapa";
+import { aulasAlcancadas } from "@/lib/progresso";
 import { isDemo } from "@/lib/demo";
 import { carregarCursos, CURSO_STATUS, type Anotacao, type Curso, type CursoStatus } from "@/lib/cursos";
 
@@ -66,7 +67,7 @@ export default function Hub() {
                 <CursoCapa curso={c} onChange={load}>
                 <Link href={`/cursos/${c.id}`} className="block rounded-xl"
                   aria-label={`Abrir ${c.title}, ${CURSO_STATUS[c.status]}, ${total} ${total === 1 ? "anotação" : "anotações"}`}>
-                  <CursoPoster curso={c} />
+                  <CursoPoster curso={{ ...c, lessons_done: aulasAlcancadas(c, notes.filter((n) => n.course_id === c.id)) }} />
                 </Link>
                 </CursoCapa>
                 {c.url && /^https?:\/\//i.test(c.url) && (

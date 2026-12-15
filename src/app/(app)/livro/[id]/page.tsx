@@ -11,6 +11,7 @@ import { BookForm } from "@/components/BookForm";
 import { Cover } from "@/components/Cover";
 import { CoverPicker } from "@/components/CoverPicker";
 import { Folha } from "@/components/Folha";
+import { paginaAlcancada, progressoLivro } from "@/lib/progresso";
 
 export default function Livro() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +19,7 @@ export default function Livro() {
   const [book, setBook] = useState<Book | null>(null);
   const [page, setPage] = useState("");
   const [last28, setLast28] = useState(0);
+  const [notas, setNotas] = useState<{ chapter_page: string | null }[]>([]);
   const [editing, setEditing] = useState(false);
   const [versao, setVersao] = useState(0); // notas guardadas durante a leitura do PDF
   const [leitorEm, setLeitorEm] = useState<HTMLDivElement | null>(null);
@@ -29,10 +31,12 @@ export default function Livro() {
     const { data } = await supa.from("books").select("*").eq("id", id).single();
     setBook(data as Book);
     setPage(String(data?.current_page ?? 0));
+    const anotadas = await supa.from("notes").select("chapter_page").eq("book_id", id);
+    setNotas(anotadas.data ?? []);
     const { data: log } = await supa.from("reading_log").select("pages").eq("book_id", id).gte("read_on", addDays(-28));
     setLast28((log ?? []).reduce((s, r) => s + r.pages, 0));
   }, [id]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, versao]);
 
   async function saveProgress(e: React.FormEvent) {
     e.preventDefault();
@@ -64,8 +68,9 @@ export default function Livro() {
   }
 
   if (!book) return <p role="status">Carregando…</p>;
-  const pct = book.total_pages ? Math.min(100, Math.round((book.current_page / book.total_pages) * 100)) : 0;
-  const remaining = (book.total_pages ?? 0) - book.current_page;
+  const pagina = paginaAlcancada(book, notas);
+  const pct = progressoLivro(book, pagina);
+  const remaining = (book.total_pages ?? 0) - pagina;
 
   if (editing) return <BookForm book={book} onCancel={() => setEditing(false)} onDone={() => { setEditing(false); load(); }} />;
 
@@ -81,6 +86,15 @@ export default function Livro() {
         <div className="min-w-0 flex-1">
           <h1 className="font-serif text-4xl">{book.title}</h1>
           <p className="text-tinta-2">{book.author} · {STATUS_LABEL[book.status]}{book.started_on && ` · início ${new Date(book.started_on + "T00:00").toLocaleDateString("pt-BR")}`}</p>
+          <div className="card mt-3 !p-4">
+            <p className="font-semibold">
+              {book.total_pages ? `Página ${book.status === "lido" ? book.total_pages : pagina} de ${book.total_pages} · ${pct}%`
+                : book.status === "lido" ? "Livro lido · 100%" : "Informe o total de páginas (Detalhes do livro → Editar) para ver o progresso."}
+            </p>
+            <div className="h-2 mt-2 rounded bg-papel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso de leitura">
+              <div className="h-2 rounded bg-nilo" style={{ width: `${pct}%` }} />
+            </div>
+          </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <div role="group" aria-label="O que ver deste livro" className="flex flex-wrap gap-2">
               {([["folha", "Minhas notas"], ["detalhes", "Detalhes do livro"]] as const).map(([value, label]) => (
@@ -104,14 +118,7 @@ export default function Livro() {
               <input id="pg" type="number" min={0} className="field max-w-40" value={page} onChange={(e) => setPage(e.target.value)} />
               <button className="btn">Salvar</button>
             </div>
-            {book.total_pages && (
-              <>
-                <div className="h-3 mt-3 rounded bg-papel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso de leitura">
-                  <div className="h-3 rounded bg-nilo" style={{ width: `${pct}%` }} />
-                </div>
-                <p className="mt-1">{pct}% lido · previsão de término: {forecast(remaining, last28)}</p>
-              </>
-            )}
+            {!!book.total_pages && book.status !== "lido" && <p className="mt-2">Previsão de término: {forecast(remaining, last28)}</p>}
             {msg && <p role="status" className="text-nilo font-semibold">{msg}</p>}
           </form>
 
