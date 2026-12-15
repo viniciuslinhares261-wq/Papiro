@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { findPdf, pdfAddress, removePdf, savePdf } from "@/lib/pdf";
 import { isDemo } from "@/lib/demo";
 import type { Book } from "@/lib/models";
 import { LucioNaLeitura } from "./NotaDeLeitura";
 
 /** Botões para enviar, ler e remover o PDF do livro, com o leitor logo abaixo. */
-export function PdfDoLivro({ book, onChange, onNote }: { book: Book; onChange: () => void; onNote: () => void }) {
+export function PdfDoLivro({ book, onChange, onNote, leitorEm }: { book: Book; onChange: () => void; onNote: () => void; leitorEm?: HTMLElement | null }) {
   const [name, setName] = useState<string | null | undefined>(undefined); // undefined: ainda procurando
   const [url, setUrl] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -53,24 +54,7 @@ export function PdfDoLivro({ book, onChange, onNote }: { book: Book; onChange: (
     </label>
   );
 
-  return (
-    <>
-      <div className="flex flex-wrap gap-2 sm:ml-auto">
-        {name ? (
-          <>
-            <button type="button" className="btn" disabled={busy} onClick={url ? () => setUrl(null) : read}>{url ? "Fechar PDF" : "Ler PDF"}</button>
-            {picker("Trocar PDF")}
-            <button type="button" className="btn danger" disabled={busy} onClick={remove}>Remover</button>
-          </>
-        ) : picker(busy ? "Enviando…" : "Enviar PDF")}
-      </div>
-      {name && (
-        <p className="basis-full text-sm text-tinta-2 break-all">
-          {name}{isDemo() && " · guardado só neste navegador"}
-        </p>
-      )}
-      {err && <p role="alert" className="basis-full text-argila font-semibold">{err}</p>}
-      {url && (
+  const leitor = url && (
         <section ref={reader} className="basis-full" aria-label={`Leitor de PDF de ${book.title}`}>
           {/* Expandir só troca as classes: o PDF não recarrega e a conversa continua. */}
           <div className={big ? "fixed inset-0 z-50 flex flex-col bg-papel p-2 sm:p-3" : ""}>
@@ -89,7 +73,26 @@ export function PdfDoLivro({ book, onChange, onNote }: { book: Book; onChange: (
             </div>
           </div>
         </section>
+      );
+
+  return (
+    <>
+      <div className="flex flex-wrap gap-2 sm:ml-auto">
+        {name ? (
+          <>
+            <button type="button" className="btn" disabled={busy} onClick={url ? () => setUrl(null) : read}>{url ? "Fechar PDF" : "Ler PDF"}</button>
+            {picker("Trocar PDF")}
+            <button type="button" className="btn danger" disabled={busy} onClick={remove}>Remover</button>
+          </>
+        ) : picker(busy ? "Enviando…" : "Enviar PDF")}
+      </div>
+      {name && (
+        <p className="basis-full text-sm text-tinta-2 break-all">
+          {name}{isDemo() && " · guardado só neste navegador"}
+        </p>
       )}
+      {err && <p role="alert" className="basis-full text-argila font-semibold">{err}</p>}
+      {leitorEm ? createPortal(leitor, leitorEm) : leitor}
     </>
   );
 }

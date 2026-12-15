@@ -20,6 +20,7 @@ export default function Livro() {
   const [last28, setLast28] = useState(0);
   const [editing, setEditing] = useState(false);
   const [versao, setVersao] = useState(0); // notas guardadas durante a leitura do PDF
+  const [leitorEm, setLeitorEm] = useState<HTMLDivElement | null>(null);
   const [msg, setMsg] = useState("");
   const [tab, setTab] = useState<"folha" | "detalhes">("folha"); // o livro abre direto nas anotações
 
@@ -71,31 +72,31 @@ export default function Livro() {
   return (
     <div>
       <Link href="/estante" className="underline">← Estante</Link>
-      <div className="mt-3 flex items-end gap-4">
-        <Cover book={book} className="w-16 shrink-0 aspect-[2/3]" />
-        <div>
+      <div className="mt-3 flex flex-col gap-5 sm:flex-row sm:items-start">
+        <div className="w-44 shrink-0">
+          <CoverPicker book={book} onChange={load} compact>
+            <Cover book={book} className="w-full aspect-[2/3]" />
+          </CoverPicker>
+        </div>
+        <div className="min-w-0 flex-1">
           <h1 className="font-serif text-4xl">{book.title}</h1>
           <p className="text-tinta-2">{book.author} · {STATUS_LABEL[book.status]}{book.started_on && ` · início ${new Date(book.started_on + "T00:00").toLocaleDateString("pt-BR")}`}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div role="group" aria-label="O que ver deste livro" className="flex flex-wrap gap-2">
+              {([["folha", "Minhas notas"], ["detalhes", "Detalhes do livro"]] as const).map(([value, label]) => (
+                <button key={value} aria-pressed={tab === value} className={`btn ${tab === value ? "" : "sec"}`} onClick={() => setTab(value)}>{label}</button>
+              ))}
+            </div>
+            <PdfDoLivro key={book.id} book={book} onChange={load} onNote={() => setVersao((v) => v + 1)} leitorEm={leitorEm} />
+          </div>
         </div>
       </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div role="group" aria-label="O que ver deste livro" className="flex gap-2">
-          {([["folha", "Minhas notas"], ["detalhes", "Detalhes do livro"]] as const).map(([value, label]) => (
-            <button key={value} aria-pressed={tab === value} className={`btn ${tab === value ? "" : "sec"}`} onClick={() => setTab(value)}>{label}</button>
-          ))}
-        </div>
-        <PdfDoLivro key={book.id} book={book} onChange={load} onNote={() => setVersao((v) => v + 1)} />
-      </div>
-
+      {/* o leitor de PDF abre aqui, na largura toda */}
+      <div ref={setLeitorEm} className="mt-3 empty:hidden" />
       {tab === "folha" && <Folha key={book.id} bookId={book.id} title={book.title} versao={versao} />}
 
       {tab === "detalhes" && (
-      <div className="mt-4 flex flex-col sm:flex-row gap-5">
-        <div className="w-40 shrink-0 space-y-2">
-          <Cover book={book} className="w-40 aspect-[2/3]" />
-          <CoverPicker book={book} onChange={load} />
-        </div>
+      <div className="mt-4">
         <div className="flex-1">
           <form onSubmit={saveProgress} className="card">
             <label className="lbl !mt-0" htmlFor="pg">Página atual{book.total_pages ? ` (de ${book.total_pages})` : ""}</label>
