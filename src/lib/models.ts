@@ -17,6 +17,7 @@ export type Book = {
   finished_on?: string | null;
   status: Status;
   pdf_path: string | null;
+  pinned?: boolean;
 };
 
 export type Note = {

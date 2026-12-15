@@ -5,6 +5,8 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import type { Book, Note } from "@/lib/models";
 import { NoteForm } from "@/components/NoteForm";
+import { BotaoFixar } from "@/components/BotaoFixar";
+import { ordenar } from "@/lib/fixar";
 
 function Notas() {
   const params = useSearchParams();
@@ -17,10 +19,10 @@ function Notas() {
   const load = useCallback(async () => {
     const supa = sb();
     const [b, n] = await Promise.all([
-      supa.from("books").select("*").order("title"),
+      supa.from("books").select("*"),
       supa.from("notes").select("*").order("seq"), // ordem do cadastro
     ]);
-    setBooks((b.data as Book[]) ?? []);
+    setBooks(ordenar((b.data as Book[]) ?? []));
     setNotes((n.data as Note[]) ?? []);
     setLoading(false);
   }, []);
@@ -82,7 +84,7 @@ function Notas() {
         const themes = [...new Set(bn.map((n) => n.tags[0] ?? "Sem tema"))]; // na ordem em que aparecem
         return (
           <section key={b.id} className="mt-8" aria-labelledby={`b-${b.id}`}>
-            <h2 id={`b-${b.id}`} className="font-serif text-3xl">{b.title}</h2>
+            <h2 id={`b-${b.id}`} className="font-serif text-3xl flex items-center gap-2">{b.title} <BotaoFixar book={b} onChange={load} /></h2>
             {themes.map((t) => (
               <div key={t} className="mt-4">
                 <h3 className="font-bold text-nilo uppercase tracking-wide text-sm">{t}</h3>

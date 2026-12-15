@@ -7,6 +7,8 @@ import { BookForm } from "@/components/BookForm";
 import { Cover } from "@/components/Cover";
 import { CoverPicker } from "@/components/CoverPicker";
 import { ShelfDecor } from "@/components/ShelfDecor";
+import { BotaoFixar } from "@/components/BotaoFixar";
+import { ordenar } from "@/lib/fixar";
 
 export default function Estante() {
   const [books, setBooks] = useState<Book[]>([]);
@@ -16,8 +18,8 @@ export default function Estante() {
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const { data } = await sb().from("books").select("*").order("created_at", { ascending: false });
-    setBooks((data as Book[]) ?? []);
+    const { data } = await sb().from("books").select("*");
+    setBooks(ordenar((data as Book[]) ?? []));
     setLoading(false);
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -103,7 +105,10 @@ export default function Estante() {
                         <div className="h-full rounded bg-nilo" style={{ width: `${pct}%` }} />
                       </div>
                     ) : null}
-                    <p className="text-tinta-2">{b.status === "lendo" ? `Lendo · ${pct}%` : STATUS_LABEL[b.status]}</p>
+                    <div className="flex items-center justify-between gap-1">
+                      <p className="text-tinta-2">{b.status === "lendo" ? `Lendo · ${pct}%` : STATUS_LABEL[b.status]}</p>
+                      <BotaoFixar book={b} onChange={load} />
+                    </div>
                   </div>
                 </li>
               );
