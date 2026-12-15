@@ -6,6 +6,7 @@ import { contextOf, INTENTS, loadMemory, type Memory } from "@/lib/preceptor";
 import { removeNote, saveNote, type Saved } from "@/lib/minhas-notas";
 import { addImage, deleteImage, loadImages, saveCaption } from "@/lib/imagens";
 import { illustrate } from "@/lib/ilustrar";
+import { baixarTexto, exportarNotas } from "@/lib/exportar";
 import type { Book, Note } from "@/lib/models";
 
 const NOVO = "__novo";
@@ -36,6 +37,7 @@ export default function PaginaPreceptor() {
   const [desenho, setDesenho] = useState("");
   const [last, setLast] = useState<Saved | null>(null);
   const [below, setBelow] = useState(false); // há conversa abaixo do que se vê
+  const [baixado, setBaixado] = useState("");
   const stick = useRef(true);
 
   const loadBooks = useCallback(async () => setBooks((await loadMemory()).books), []);
@@ -147,6 +149,14 @@ export default function PaginaPreceptor() {
     }
   }
 
+  async function baixar() {
+    try {
+      const { nome, texto, total } = await exportarNotas();
+      baixarTexto(nome, texto);
+      setBaixado(`${total} notas baixadas em ${nome}. Anexe o arquivo numa conversa do Claude.`);
+    } catch { setBaixado("Não consegui montar o arquivo de notas."); }
+  }
+
   async function desfazer() {
     if (!last) return;
     try {
@@ -173,11 +183,13 @@ export default function PaginaPreceptor() {
           <h1 className="font-serif !text-2xl !mb-0 !pb-0 leading-tight after:!hidden">Mestre Lúcio</h1>
           <p className="text-sm text-tinta-2">{simple ? "Modo simples: ainda sem o Claude" : "Seu preceptor"}</p>
         </div>
+        <button className="min-h-11 px-2 text-sm text-tinta-2 underline" onClick={baixar}>Baixar notas</button>
         <button className="min-h-11 px-2 text-sm text-tinta-2 underline" onClick={() => { clear(); setLast(null); setDesenho(""); }}>Limpar</button>
       </header>
 
       <div className="flex-1 py-4 space-y-3" role="log" aria-live="polite">
         {log.map((m, i) => <Balao key={i} m={m} onSave={(b) => guardar(i, b)} onUndo={() => desguardar(i)} onDraw={() => ilustrar(i)} />)}
+        {baixado && <p role="status" className="text-sm text-tinta-2">{baixado}</p>}
         {desenho && last && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={desenho} alt="Ilustração criada para a última nota" className="w-full max-w-md rounded-md border border-[#e6dcc0]" />

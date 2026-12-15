@@ -9,7 +9,8 @@ export function acesso() {
   const senha = process.env.PAPIRO_SENHA ?? "";
   const configurado = !!usuario && senha.length >= MINIMO;
   // Na Vercel sem Supabase o site fica fechado mesmo antes de configurar; no seu computador, só se definir a senha.
-  const exigido = !!senha || (!!process.env.VERCEL && !process.env.NEXT_PUBLIC_SUPABASE_URL);
+  // Com Supabase configurado, quem protege o site e o login do Supabase (e as regras de acesso do banco).
+  const exigido = !process.env.NEXT_PUBLIC_SUPABASE_URL && (!!senha || !!process.env.VERCEL);
   return { usuario, senha, configurado, exigido };
 }
 
