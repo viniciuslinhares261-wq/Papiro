@@ -1,40 +1,40 @@
 @import "tailwindcss";
 
 @theme {
-  --color-papel: #faf5e9;
-  --color-papel-2: #f1e8d0;
-  --color-tinta: #2b2118;
-  --color-tinta-2: #5b4a39;
-  --color-nilo: #1f5c4a;
-  --color-nilo-2: #174537;
+  /* Paleta em cinzas neutros. Os nomes das variáveis são os antigos (papel, nilo, ouro...). */
+  --color-papel: #ffffff;
+  --color-papel-2: #e8e8e8;
+  --color-tinta: #242526;
+  --color-tinta-2: #626364;
+  --color-nilo: #242526;
+  --color-nilo-2: #202122;
   --color-argila: #a8482a;
-  /* Paleta do Papiro: o rio, o junco, o ouro, a pedra azul e a faiança do Egito antigo. */
-  --color-nilo-3: #0f2f25;
-  --color-ouro: #c9962b;
-  --color-ocre: #8a6414;
-  --color-lazurita: #2f4f8f;
-  --color-junco: #5f7f4a;
-  --color-faianca: #2a7f86;
+  --color-nilo-3: #121314;
+  --color-ouro: #8a8b8c;
+  --color-ocre: #4a4b4c;
+  --color-lazurita: #37383a;
+  --color-junco: #7a7b7c;
+  --color-faianca: #5a5b5c;
   --font-sans: ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-serif: Georgia, "Times New Roman", serif;
 }
 
 /* Superfícies que mudam entre o modo claro e o escuro. */
 :root {
-  --sup: #fff; --borda: #e6dcc0; --borda-campo: #b9a98a; --na-nilo: #fff; --btn-hover: #174537;
-  --prateleira: #b79a72; --rolagem: #c3b189;
-  --cal-vazio: #e9dfc4; --cal-leitura: #1f5c4a; --cal-revisao: #c9962b; --cal-ambos: #2b2118;
+  --sup: #fff; --borda: #dcdcdc; --borda-campo: #b4b5b6; --na-nilo: #fff; --btn-hover: #000;
+  --prateleira: #b4b5b6; --rolagem: #c4c5c6;
+  --cal-vazio: #e8e8e8; --cal-leitura: #626364; --cal-revisao: #a8a9aa; --cal-ambos: #242526;
 }
-/* Modo escuro "ouro": carvão quente com dourado no lugar do verde. */
+/* Modo escuro: cinzas neutros. */
 html[data-tema="escuro"] {
   color-scheme: dark;
-  --color-papel: #151311; --color-papel-2: #2a251f; --color-tinta: #f1eadc; --color-tinta-2: #b7ab97;
-  --color-nilo: #dcae52; --color-nilo-2: #1c1916; --color-nilo-3: #100e0c;
-  --color-argila: #e58a6b; --color-ouro: #c9962b; --color-ocre: #d7b46a;
-  --color-lazurita: #93acea; --color-junco: #9fc083; --color-faianca: #6fc3c9;
-  --sup: #221e1a; --borda: #3a332b; --borda-campo: #6b6052; --na-nilo: #1d1609; --btn-hover: #ebc574;
-  --prateleira: #6b5a3c; --rolagem: #5a4d38; --gc-leitura: #ecc979;
-  --cal-vazio: #2d2822; --cal-leitura: #dcae52; --cal-revisao: #93acea; --cal-ambos: #f1eadc;
+  --color-papel: #121314; --color-papel-2: #373839; --color-tinta: #d4d4d4; --color-tinta-2: #9d9d9d;
+  --color-nilo: #d4d4d4; --color-nilo-2: #191a1b; --color-nilo-3: #121314;
+  --color-argila: #e58a6b; --color-ouro: #6a6b6c; --color-ocre: #bdbdbd;
+  --color-lazurita: #c4c5c6; --color-junco: #9d9d9d; --color-faianca: #b4b5b6;
+  --sup: #202122; --borda: #2a2b2c; --borda-campo: #4a4b4c; --na-nilo: #121314; --btn-hover: #fff;
+  --prateleira: #4a4b4c; --rolagem: #4a4b4c;
+  --cal-vazio: #2a2b2c; --cal-leitura: #9d9d9d; --cal-revisao: #5a5b5c; --cal-ambos: #f0f0f0;
 }
 @layer utilities {
   /* :where mantém o peso baixo, para os estados de hover e foco continuarem valendo. */
@@ -54,20 +54,16 @@ html[data-tema="escuro"] .focus\:bg-white:focus { background-color: var(--sup); 
 /* Marcadores de texto são claros nos dois modos. */
 html[data-tema="escuro"] mark { color: #2b2118; }
 /* Desenhos do logotipo, do preceptor e da estante que usam o verde. */
-html[data-tema="escuro"] svg [fill="#1f5c4a"] { fill: #5a4622; }
-html[data-tema="escuro"] svg [stroke="#1f5c4a"] { stroke: #c9962b; }
+html[data-tema="escuro"] svg [fill="#1f5c4a"] { fill: #4a4b4c; }
+html[data-tema="escuro"] svg [stroke="#1f5c4a"] { stroke: #9d9d9d; }
 /* Contorno dos nomes no Repertório acompanha o fundo. */
-html[data-tema="escuro"] svg [stroke="#0f2f25"] { stroke: var(--color-nilo-3); }
+svg [stroke="#0f2f25"] { stroke: var(--color-nilo-3); }
 .so-escuro, html[data-tema="escuro"] .so-claro { display: none; }
 html[data-tema="escuro"] .so-escuro { display: inline; }
 
 html { font-size: 16px; }
-/* Fibras do papiro: textura quase imperceptível sobre o papel. */
 body {
   background-color: var(--color-papel);
-  background-image:
-    repeating-linear-gradient(0deg, rgba(138, 100, 20, .035) 0 1px, transparent 1px 5px),
-    repeating-linear-gradient(90deg, rgba(138, 100, 20, .022) 0 1px, transparent 1px 9px);
   color: var(--color-tinta); font-family: var(--font-sans); line-height: 1.5;
 }
 
@@ -147,8 +143,8 @@ html:has(.pagina-preceptor) { scrollbar-width: thin; scrollbar-color: var(--rola
 body:has(.nota-de-leitura) .preceptor-flutuante { display: none; }
 
 /* ---- Layout estilo cofre de notas ---- */
-:root { --obs-lado: #f3ecd9; --obs-barra: #e9e0c6; }
-html[data-tema="escuro"] { --obs-lado: #1b1815; --obs-barra: #100e0c; }
+:root { --obs-lado: #f3f3f3; --obs-barra: #e8e8e8; }
+html[data-tema="escuro"] { --obs-lado: #202122; --obs-barra: #191a1b; }
 .obs { display: flex; min-height: 100vh; }
 .obs-faixa { position: sticky; top: 0; z-index: 30; height: 100vh; width: 3rem; flex-shrink: 0; display: flex; flex-direction: column;
   align-items: center; gap: .25rem; padding: .5rem 0; background: var(--obs-barra); border-right: 1px solid var(--borda); }
@@ -156,7 +152,7 @@ html[data-tema="escuro"] { --obs-lado: #1b1815; --obs-barra: #100e0c; }
 .obs-atalho:hover { background: var(--obs-lado); color: var(--color-tinta); }
 .obs-ponto { position: absolute; top: .4rem; right: .4rem; width: .5rem; height: .5rem; border-radius: 99px; background: var(--color-argila); }
 .obs-config { position: absolute; left: 3.25rem; bottom: .5rem; width: 15rem; display: grid; gap: .5rem; padding: .75rem;
-  background: var(--color-nilo-2); color: #faf5e9; border: 1px solid var(--borda); border-radius: .75rem; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  background: var(--color-nilo-2); color: #f0f0f0; border: 1px solid var(--borda); border-radius: .75rem; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
 .obs-config .btn.sec { color: var(--color-nilo); }
 .obs-lado { position: sticky; top: 0; height: 100vh; width: 15.5rem; flex-shrink: 0; overflow-y: auto; padding: .5rem .5rem 3rem;
   background: var(--obs-lado); border-right: 1px solid var(--borda); }

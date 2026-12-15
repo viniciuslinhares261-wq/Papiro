@@ -13,14 +13,14 @@ import { aulasAlcancadas } from "@/lib/progresso";
 import Link from "next/link";
 
 // Paleta da marca em tons claros, para brilhar sobre o fundo verde-noite.
-const COLORS = ["#8fd0b0", "#f2a98f", "#f0cd7a", "#a9c1f2", "#b9d88f", "#7fd4da"];
+const COLORS = ["#f0f0f0", "#bdbdbd", "#9d9d9d", "#d4d4d4", "#aaaaaa", "#868788"];
 const BG = "#0f2f25";
 
 type Kind = "livro" | "tema" | "ideia" | "curso" | "anotacao" | "citacao" | "verbete";
 const KIND: Record<Kind, string> = { livro: "Livro", tema: "Tema", ideia: "Ideia-chave", curso: "Curso", anotacao: "Anotação de curso", citacao: "Citação", verbete: "Verbete" };
-const CURSO_COR = "#8fd9de";
-const CITACAO_COR = "#f0cd7a";
-const VERBETE_COR = "#d9b8f0";
+const CURSO_COR = "#c4c5c6";
+const CITACAO_COR = "#e4e4e4";
+const VERBETE_COR = "#8a8b8c";
 type GNode = SimulationNodeDatum & { id: string; kind: Kind; label: string; color: string; r: number; note?: Note; shared?: boolean; text?: string; sub?: string };
 type GLink = SimulationLinkDatum<GNode> & { source: string | GNode; target: string | GNode; extra?: boolean };
 type View = { x: number; y: number; k: number };
@@ -31,7 +31,7 @@ const endId = (e: string | GNode) => (typeof e === "string" ? e : e.id);
 
 const ALL = "todos";
 const tagsOf = (n: Note) => (n.tags.length ? n.tags : ["Sem tema"]);
-const SHARED = "#faf5e9"; // tema que aparece em mais de um livro: a ponte entre eles
+const SHARED = "#ffffff"; // tema que aparece em mais de um livro: a ponte entre eles
 
 /** Livros ligados pelos temas, com as ideias-chave como folhas. Com um livro só, ele fica no centro. */
 function buildGraph(books: Book[], notes: Note[], cross: boolean, ideas: boolean) {
@@ -46,7 +46,7 @@ function buildGraph(books: Book[], notes: Note[], cross: boolean, ideas: boolean
   const color = new Map(themes.map((t, i) => [t,
     one ? COLORS[i % COLORS.length] : booksWith.get(t)!.size > 1 ? SHARED : bookColor.get([...booksWith.get(t)!][0])!]));
 
-  const nodes: GNode[] = mine.map((b) => ({ id: `b:${b.id}`, kind: "livro", label: b.title, color: one ? "#c9962b" : bookColor.get(b.id)!, r: 26 }));
+  const nodes: GNode[] = mine.map((b) => ({ id: `b:${b.id}`, kind: "livro", label: b.title, color: one ? "#ffffff" : bookColor.get(b.id)!, r: 26 }));
   const links: GLink[] = [];
   for (const t of themes) {
     const count = notes.filter((n) => tagsOf(n).includes(t)).length;
@@ -284,7 +284,7 @@ function Mapa() {
 
   const picked = notes.find((n) => n.id === selId); // ideia aberta mesmo com as folhas escondidas
   const sel: GNode | undefined = graph.nodes.find((n) => n.id === selId)
-    ?? (picked ? { id: picked.id, kind: "ideia", label: picked.key_idea, color: "#c9962b", r: 6, note: picked } : undefined);
+    ?? (picked ? { id: picked.id, kind: "ideia", label: picked.key_idea, color: "#ffffff", r: 6, note: picked } : undefined);
   const titleOfBook = (id: string) => books.find((b) => b.id === id)?.title ?? "";
   const ideasOf = (themeId: string) => notes.filter((n) => tagsOf(n).some((tag) => `t:${tag}` === themeId));
   const name = book?.title ?? "Todos os livros";
