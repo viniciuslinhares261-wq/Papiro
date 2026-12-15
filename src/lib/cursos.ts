@@ -1,6 +1,7 @@
 /* Cursos e anotações. No modo demonstração ficam neste navegador; no modo real, nas tabelas do fase7.sql. */
 import { sb } from "./supabase";
 import { isDemo } from "./demo";
+import { ANOTACOES_EXEMPLO, CURSOS_EXEMPLO } from "./cursos-exemplo";
 
 export type CursoStatus = "quero" | "fazendo" | "concluido";
 export const CURSO_STATUS: Record<CursoStatus, string> = { quero: "Quero fazer", fazendo: "Fazendo", concluido: "Concluído" };
@@ -16,12 +17,14 @@ type Local = { courses: Curso[]; notes: Anotacao[] };
 function read(): Local {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    // Primeira visita à demonstração: mostra os cursos de teste (até algo ser salvo).
+    if (!v.salvo && !v.courses?.length && !v.notes?.length) return { courses: CURSOS_EXEMPLO, notes: ANOTACOES_EXEMPLO };
     return { courses: v.courses ?? [], notes: v.notes ?? [] };
   } catch {
     return { courses: [], notes: [] };
   }
 }
-const write = (v: Local) => localStorage.setItem(KEY, JSON.stringify(v));
+const write = (v: Local) => localStorage.setItem(KEY, JSON.stringify({ ...v, salvo: true }));
 const fail = (error: { message: string } | null) => { if (error) throw new Error(`${error.message}. Rode supabase/fase7.sql no Supabase.`); };
 
 export const progresso = (c: Curso) =>

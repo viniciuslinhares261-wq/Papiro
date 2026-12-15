@@ -2,6 +2,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CursoForm } from "@/components/CursoForm";
+import { Cover } from "@/components/Cover";
+import { ShelfDecor } from "@/components/ShelfDecor";
+import { usePrateleira } from "@/lib/prateleira";
 import { isDemo } from "@/lib/demo";
 import { carregarCursos, CURSO_STATUS, progresso, type Anotacao, type Curso, type CursoStatus } from "@/lib/cursos";
 
@@ -24,6 +27,7 @@ export default function Hub() {
   useEffect(() => { load(); }, [load]);
 
   const shown = courses.filter((c) => (filter === "todos" || c.status === filter) && `${c.title} ${c.provider}`.toLowerCase().includes(q.toLowerCase()));
+  const { ref: shelfRef, slots } = usePrateleira<Curso>(shown);
   const count = (s: CursoStatus) => courses.filter((c) => c.status === s).length;
 
   return (
@@ -56,27 +60,33 @@ export default function Hub() {
       {loading ? <p className="mt-6" role="status">Carregando…</p> : shown.length === 0 ? (
         <p className="mt-6 text-tinta-2">{courses.length ? "Nenhum curso com esse filtro." : "Nenhum curso aqui ainda. Cadastre o primeiro em “Novo curso”."}</p>
       ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((c) => {
-            const pct = progresso(c);
-            const total = notes.filter((n) => n.course_id === c.id).length;
-            return (
-              <li key={c.id}>
-                <Link href={`/cursos/${c.id}`} className="card block h-full hover:!border-nilo border-t-4">
-                  <p className="text-xs font-bold uppercase tracking-widest text-tinta-2">{CURSO_STATUS[c.status]}</p>
-                  <h2 className="font-serif text-xl mt-1">{c.title}</h2>
-                  <p className="text-sm text-tinta-2">{c.provider || "Plataforma não informada"}</p>
-                  <div className="h-2 mt-3 rounded bg-papel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso de ${c.title}`}>
-                    <div className="h-2 rounded bg-nilo" style={{ width: `${pct}%` }} />
+        <div className="bookcase mt-6">
+          <ul ref={shelfRef}>
+            {slots.map((c) => {
+              if (typeof c === "number") return <ShelfDecor key={"enfeite-" + c} index={c} />;
+              const pct = progresso(c);
+              const total = notes.filter((n) => n.course_id === c.id).length;
+              const aulas = c.lessons_total ? `${c.lessons_done} de ${c.lessons_total} aulas` : `${pct}%`;
+              return (
+                <li key={c.id}>
+                  <Link href={`/cursos/${c.id}`} className="block" style={{ height: "var(--book)" }} aria-label={`Abrir ${c.title}, ${total} ${total === 1 ? "anotação" : "anotações"}`}>
+                    <Cover tipo="curso" book={{ id: c.id, title: c.title, cover_url: null, cover_path: null }} className="w-full h-full" />
+                  </Link>
+                  <div className="shelf-label">
+                    <p className="truncate font-semibold" title={c.title}>{c.title}</p>
+                    <p className="truncate text-tinta-2" title={c.provider}>{c.provider || "Plataforma não informada"}</p>
+                    {c.status === "fazendo" ? (
+                      <div className="h-1 mt-1.5 rounded bg-papel-2" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso de ${c.title}: ${pct}%`}>
+                        <div className="h-full rounded bg-nilo" style={{ width: `${pct}%` }} />
+                      </div>
+                    ) : null}
+                    <p className="truncate text-tinta-2" title={aulas}>{c.status === "fazendo" ? aulas : CURSO_STATUS[c.status]}</p>
                   </div>
-                  <p className="text-sm text-tinta-2 mt-1">
-                    {c.lessons_total ? `${c.lessons_done} de ${c.lessons_total} aulas` : `${pct}%`} · {total} {total === 1 ? "anotação" : "anotações"}
-                  </p>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       )}
     </div>
   );

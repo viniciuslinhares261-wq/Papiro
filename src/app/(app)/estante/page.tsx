@@ -10,6 +10,7 @@ import { CoverPicker } from "@/components/CoverPicker";
 import { ShelfDecor } from "@/components/ShelfDecor";
 import { BotaoFixar } from "@/components/BotaoFixar";
 import { ordenar } from "@/lib/fixar";
+import { usePrateleira } from "@/lib/prateleira";
 
 export default function Estante() {
   const [books, setBooks] = useState<Book[]>([]);
@@ -25,36 +26,12 @@ export default function Estante() {
   }, []);
   useEffect(() => { load(); }, [load]);
 
-  // Quantos livros cabem por prateleira, para saber quantos lugares sobram para a decoração.
-  const [cols, setCols] = useState(0);
-  const shelfRef = useCallback((ul: HTMLUListElement | null) => {
-    if (!ul) return;
-    const count = () => setCols(getComputedStyle(ul).gridTemplateColumns.split(" ").length);
-    count();
-    const watch = new ResizeObserver(count);
-    watch.observe(ul);
-    return () => watch.disconnect();
-  }, []);
-
   const shown = books.filter(
     (b) => (filter === "todos" || b.status === filter) &&
       `${b.title} ${b.author}`.toLowerCase().includes(q.toLowerCase())
   );
 
-  // Cada prateleira começa e termina com um enfeite. Em telas estreitas (menos de 4 lugares)
-  // os enfeites abrem e fecham a estante inteira, para não sobrar um livro por prateleira.
-  const slots: (Book | number)[] = [];
-  let piece = 0;
-  if (cols >= 4) {
-    for (let start = 0; start < shown.length; start += cols - 2) {
-      const row: (Book | number)[] = [piece++, ...shown.slice(start, start + cols - 2)];
-      while (row.length < cols) row.push(piece++);
-      slots.push(...row);
-    }
-  } else if (cols && shown.length) {
-    slots.push(piece++, ...shown, piece++);
-    while (slots.length % cols) slots.push(piece++);
-  } else slots.push(...shown);
+  const { ref: shelfRef, slots } = usePrateleira<Book>(shown);
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
