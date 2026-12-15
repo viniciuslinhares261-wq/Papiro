@@ -173,7 +173,7 @@ export function Folha({ bookId, title, versao = 0 }: { bookId: string; title: st
               </div>
               </div>
 
-              <div className="self-start @2xl:pt-6">
+              <div className={side ? "self-start @2xl:pt-6" : ""}>
               {shownComments.map((m) => (
                 <aside key={m.id} className="mb-3 border-l-4 border-ocre bg-papel-2 rounded-r px-3 py-2 text-base">
                   {m.end_pos > m.start_pos && <p className="text-sm text-tinta-2 italic">“{textOf(n).slice(m.start_pos, m.end_pos)}”</p>}
