@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { sb } from "@/lib/supabase";
 import { STATUS_LABEL, type Book, type Status } from "@/lib/models";
 import { BookForm } from "@/components/BookForm";
+import { Popup } from "@/components/Popup";
 import { Cover } from "@/components/Cover";
 import { CoverPicker } from "@/components/CoverPicker";
 import { ShelfDecor } from "@/components/ShelfDecor";
@@ -62,9 +63,9 @@ export default function Estante() {
       </div>
 
       {adding && (
-        <div className="mt-4">
+        <Popup label="Novo livro" onClose={() => setAdding(false)}>
           <BookForm onCancel={() => setAdding(false)} onDone={() => { setAdding(false); load(); }} />
-        </div>
+        </Popup>
       )}
 
       <div className="mt-4 flex flex-wrap gap-2 items-center">
