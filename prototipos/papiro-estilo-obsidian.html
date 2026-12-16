@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papiro — protótipo estilo Obsidian</title>
+<style>
+:root{--bg:#121314;--side:#202122;--bar:#191a1b;--line:#2a2b2c;--tx:#d4d4d4;--mut:#9d9d9d;--ac:#ffffff;--hi:#373839;--verde:#ffffff}
+body.claro{--bg:#ffffff;--side:#f3f3f3;--bar:#e8e8e8;--line:#dcdcdc;--tx:#242526;--mut:#6a6b6c;--ac:#121314;--hi:#e0e1e2;--verde:#121314}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:14px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input{font:inherit;color:inherit;background:none;border:0}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--ac);outline-offset:-2px}
+.app{flex:1;display:flex;min-height:0}
+.ribbon{width:44px;background:var(--bar);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px}
+.ribbon button{width:34px;height:34px;border-radius:6px;font-size:16px;color:var(--mut)}
+.ribbon button:hover{background:var(--hi);color:var(--tx)}
+.ribbon .fim{margin-top:auto}
+aside{background:var(--side);overflow:auto;padding:8px}
+.esq{width:250px;border-right:1px solid var(--line)}
+.dir{width:280px;border-left:1px solid var(--line)}
+.vault{font-family:Georgia,serif;font-size:18px;padding:4px 6px 8px}
+.busca{width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 8px;text-align:left;color:var(--mut);margin-bottom:8px;display:flex;justify-content:space-between}
+kbd{font:11px ui-monospace,monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px}
+details>summary{cursor:pointer;color:var(--mut);padding:3px 6px;font-weight:600;list-style:none;user-select:none}
+details>summary::before{content:"▸ "}
+details[open]>summary::before{content:"▾ "}
+.arq{display:block;width:100%;text-align:left;padding:3px 6px 3px 18px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arq:hover{background:var(--hi)}
+.arq.on{background:var(--hi);color:var(--ac)}
+main{flex:1;display:flex;flex-direction:column;min-width:0}
+.abas{display:flex;background:var(--bar);border-bottom:1px solid var(--line);overflow-x:auto;padding:6px 8px 0;gap:2px}
+.aba{display:flex;align-items:center;border-radius:8px 8px 0 0;color:var(--mut);white-space:nowrap}
+.aba button{padding:5px 10px}
+.aba button+button{padding:5px 8px 5px 0}
+.aba.on{background:var(--bg);color:var(--tx)}
+#tela{flex:1;overflow:auto;min-height:0}
+.nota{max-width:720px;margin:0 auto;padding:32px 28px 60px}
+.trilha{color:var(--mut);font-size:12px;text-align:center;margin-bottom:20px}
+h1{font:32px/1.2 Georgia,serif;margin-bottom:12px}
+h2{font:21px Georgia,serif;margin:28px 0 8px}
+p{margin-bottom:10px}
+.props{border-block:1px solid var(--line);padding:8px 0;margin-bottom:18px;display:grid;grid-template-columns:110px 1fr;gap:4px 8px}
+.props span:nth-child(odd){color:var(--mut)}
+.tag{display:inline-block;background:var(--hi);color:var(--ac);border-radius:20px;padding:0 9px;font-size:12px;margin-right:4px}
+.link{color:var(--verde);text-decoration:underline;padding:0;text-align:left}
+.callout{border-left:3px solid var(--ac);background:var(--hi);border-radius:0 8px 8px 0;padding:10px 14px;margin:12px 0}
+.callout b{display:block;color:var(--ac);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.prog{height:6px;background:var(--line);border-radius:4px;overflow:hidden;align-self:center}
+.prog i{display:block;height:100%;background:var(--ac)}
+svg{display:block;width:100%}
+.grande svg{height:100%}
+svg line{stroke:#6a6b6c;stroke-opacity:.6}
+svg text{fill:var(--tx);font:12px system-ui,sans-serif;text-anchor:middle}
+svg g{cursor:pointer}
+svg g:hover circle{stroke:var(--tx);stroke-width:2}
+h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:14px 6px 6px}
+.ref{display:block;width:100%;text-align:left;border:1px solid var(--line);border-radius:6px;padding:7px 9px;margin-bottom:6px}
+.ref small{display:block;color:var(--mut)}
+footer{display:flex;justify-content:flex-end;gap:16px;background:var(--bar);border-top:1px solid var(--line);padding:2px 12px;font-size:12px;color:var(--mut)}
+footer span:first-child{margin-right:auto}
+dialog{margin:12vh auto auto;width:min(520px,92vw);background:var(--side);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px}
+dialog::backdrop{background:#0008}
+#q{width:100%;padding:8px;border-bottom:1px solid var(--line);margin-bottom:6px}
+#res{max-height:46vh;overflow:auto}
+@media(max-width:1000px){.dir{display:none}}
+@media(max-width:700px){.esq{display:none}.nota{padding:20px 16px}.props{grid-template-columns:90px 1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="ribbon" aria-label="Atalhos">
+    <button data-ir="inicio" title="Início" aria-label="Início">⌂</button>
+    <button data-ir="grafo" title="Repertório (grafo)" aria-label="Repertório">⌘</button>
+    <button data-ir="revisao" title="Revisão" aria-label="Revisão">↻</button>
+    <button data-busca title="Abrir rápido (Ctrl+O)" aria-label="Abrir rápido">⌕</button>
+    <button class="fim" id="tema" title="Claro / escuro" aria-label="Alternar tema">◐</button>
+  </nav>
+  <aside class="esq" aria-label="Arquivos">
+    <div class="vault">Papiro</div>
+    <button class="busca" data-busca>Abrir rápido… <kbd>Ctrl O</kbd></button>
+    <div id="arvore"></div>
+  </aside>
+  <main>
+    <div class="abas" id="abas"></div>
+    <div id="tela"></div>
+  </main>
+  <aside class="dir" aria-label="Contexto" id="contexto"></aside>
+</div>
+<footer><span>Protótipo · conteúdo de exemplo · nada é salvo</span><span id="n-links"></span><span id="n-pal"></span></footer>
+<dialog id="dlg" aria-label="Abrir rápido"><input id="q" placeholder="Digite o nome de um livro, curso, tema…" aria-label="Buscar"><div id="res"></div></dialog>
+
+<script>
+// [id, pasta, título, ligações, propriedades, corpo] — textos de exemplo.
+const N = [
+ ["inicio","","Início",["antifragil","habitos","rapido","mkt"],{},"<p>Seu caderno como um cofre de notas: cada livro, curso, tema e verbete é uma página ligada às outras.</p><h2>Lendo agora</h2><p>[[antifragil]]</p><h2>Fazendo agora</h2><p>[[mkt]]</p><h2>Para revisar hoje</h2><p>[[revisao]]</p>"],
+ ["antifragil","Livros","Antifrágil",["risco","neomania","carlyle"],{Autor:"Nassim N. Taleb",Status:"Lendo",Página:"30 de 616",Progresso:5,Tags:["risco","decisão"]},"<h2>Notas</h2><div class='callout'><b>Cap. 1 · p. 30</b>O antifrágil não só resiste ao choque: ele melhora com ele. Liga com [[risco]].</div><p><b>Onde posso usar isso?</b> Em projetos, testar pequeno e errar barato antes de apostar grande.</p><p>Verbete relacionado: [[neomania]].</p>"],
+ ["habitos","Livros","Hábitos Atômicos",["habito"],{Autor:"James Clear",Status:"Lido",Progresso:100,Tags:["hábitos"]},"<h2>Notas</h2><div class='callout'><b>Ideia-chave</b>Mudanças pequenas e repetidas se acumulam. Veja [[habito]].</div>"],
+ ["rapido","Livros","Rápido e Devagar",["decisao"],{Autor:"Daniel Kahneman",Status:"Lido",Progresso:100,Tags:["decisão"]},"<h2>Notas</h2><div class='callout'><b>Ideia-chave</b>O pensamento rápido resolve quase tudo e erra com confiança. Veja [[decisao]].</div>"],
+ ["mkt","Cursos","Marketing Digital na Prática",["decisao","habito"],{Plataforma:"Curso de teste",Status:"Fazendo",Aulas:"9 de 24",Progresso:38},"<h2>Anotações</h2><div class='callout'><b>Aula 3</b>Definir o público antes de escolher o canal. É uma [[decisao]] que vem antes das outras.</div><p><span class='link'>Ir para o curso ↗</span></p>"],
+ ["risco","Temas","risco",[],{},"<p>Tudo que fala de incerteza, perda e exposição.</p>"],
+ ["decisao","Temas","decisão",["risco"],{},"<p>Como escolher com pouca informação. Encosta em [[risco]].</p>"],
+ ["habito","Temas","hábitos",[],{},"<p>Repetição, ambiente e identidade.</p>"],
+ ["neomania","Glossário","Neomania",["risco"],{Tipo:"Verbete"},"<p>Amor pelo novo só por ser novo; o novo ainda não passou pelo teste do tempo.</p>"],
+ ["carlyle","Citações","Sobre a grandeza",["antifragil"],{Tipo:"Citação",De:"Thomas Carlyle"},"<div class='callout'><b>Citação</b>Um grande homem demonstra sua grandeza pela forma como trata os pequenos.</div>"],
+ ["revisao","Estudo","Revisão do dia",["antifragil","habitos"],{},"<p>Pergunta 1 de 2 — [[antifragil]]</p><div class='callout'><b>Pergunta</b>O que diferencia o antifrágil do resistente?</div><details><summary>Mostrar resposta</summary><p>O resistente aguenta o choque e fica igual; o antifrágil melhora.</p></details>"]
+];
+const por = Object.fromEntries(N.map(n => [n[0], { id:n[0], pasta:n[1], titulo:n[2], liga:n[3], props:n[4], corpo:n[5] }]));
+const nome = id => id === "grafo" ? "Repertório" : por[id].titulo;
+const COR = { Livros:"#f0f0f0", Cursos:"#bdbdbd", Temas:"#969696", "Glossário":"#767676", "Citações":"#5a5b5c" };
+const vizinhos = id => [...new Set([...por[id].liga, ...N.filter(n => n[3].includes(id)).map(n => n[0])])];
+const $ = s => document.querySelector(s);
+let abas = ["inicio", "antifragil"], atual = "antifragil";
+
+function abrir(id) { if (!abas.includes(id)) abas.push(id); atual = id; desenhar(); }
+
+function grafo(ids, L, A) {
+  const p = {}, centro = ids.length < N.length - 2 ? ids[0] : null;
+  const volta = centro ? ids.slice(1) : ids;
+  if (centro) p[centro] = [L/2, A/2];
+  volta.forEach((id, i) => {
+    const a = i / volta.length * 2 * Math.PI, f = centro ? .32 : (i % 2 ? .4 : .26);
+    p[id] = [L/2 + Math.cos(a) * L * f, A/2 + Math.sin(a) * A * (f + .04)];
+  });
+  const linhas = ids.flatMap(a => por[a].liga.filter(b => p[b]).map(b => `<line x1="${p[a][0]}" y1="${p[a][1]}" x2="${p[b][0]}" y2="${p[b][1]}"/>`)).join("");
+  const nos = ids.map(id => `<g data-ir="${id}" tabindex="0" role="button" aria-label="${nome(id)}"><circle cx="${p[id][0]}" cy="${p[id][1]}" r="${5 + vizinhos(id).length}" fill="${COR[por[id].pasta] || "#d4d4d4"}"/><text x="${p[id][0]}" y="${p[id][1] + 24}">${nome(id).slice(0, 22)}</text></g>`).join("");
+  return `<svg viewBox="0 0 ${L} ${A}">${linhas}${nos}</svg>`;
+}
+
+function desenhar() {
+  const pastas = [...new Set(N.map(n => n[1]))].filter(Boolean);
+  const item = id => `<button class="arq ${id === atual ? "on" : ""}" data-ir="${id}">${nome(id)}</button>`;
+  $("#arvore").innerHTML = item("inicio") + item("grafo") + pastas.map(f => `<details open><summary>${f}</summary>${N.filter(n => n[1] === f).map(n => item(n[0])).join("")}</details>`).join("");
+  $("#abas").innerHTML = abas.map(id => `<div class="aba ${id === atual ? "on" : ""}"><button data-ir="${id}">${nome(id)}</button>${abas.length > 1 ? `<button data-fechar="${id}" aria-label="Fechar ${nome(id)}">×</button>` : ""}</div>`).join("");
+
+  const tela = $("#tela"), ctx = $("#contexto");
+  if (atual === "grafo") {
+    tela.className = "grande";
+    tela.innerHTML = grafo(N.map(n => n[0]).filter(i => i !== "inicio" && i !== "revisao"), 800, 600);
+    ctx.innerHTML = "<h3>Legenda</h3>" + Object.entries(COR).map(([k, c]) => `<p style="margin:0 6px"><span style="color:${c}">●</span> ${k}</p>`).join("");
+    $("#n-links").textContent = ""; $("#n-pal").textContent = "";
+    return;
+  }
+  const n = por[atual];
+  const props = Object.entries(n.props).map(([k, v]) => `<span>${k}</span>` + (k === "Progresso" ? `<div class="prog" role="img" aria-label="${v}%"><i style="width:${v}%"></i></div>` : k === "Tags" ? `<div>${v.map(t => `<span class="tag">#${t}</span>`).join("")}</div>` : `<span style="color:inherit">${v}</span>`)).join("");
+  const corpo = n.corpo.replace(/\[\[(\w+)\]\]/g, (_, id) => `<button class="link" data-ir="${id}">${nome(id)}</button>`);
+  tela.className = "";
+  tela.innerHTML = `<article class="nota"><div class="trilha">${n.pasta ? n.pasta + " / " : ""}${n.titulo}</div><h1>${n.titulo}</h1>${props ? `<div class="props">${props}</div>` : ""}${corpo}</article>`;
+  tela.scrollTop = 0;
+  const volta = N.filter(x => x[3].includes(atual));
+  ctx.innerHTML = `<h3>Grafo local</h3>${grafo([atual, ...vizinhos(atual)], 260, 240)}<h3>Mencionado em (${volta.length})</h3>` +
+    (volta.map(x => `<button class="ref" data-ir="${x[0]}">${x[2]}<small>${x[1] || "Início"}</small></button>`).join("") || "<p style='margin:0 6px;color:var(--mut)'>Nada ainda.</p>");
+  $("#n-links").textContent = `${volta.length} retornos`;
+  $("#n-pal").textContent = `${tela.textContent.trim().split(/\s+/).length} palavras`;
+}
+
+const sem = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+function filtrar() {
+  const t = sem($("#q").value);
+  $("#res").innerHTML = ["grafo", ...N.map(n => n[0])].filter(id => sem(nome(id)).includes(t)).map(id => `<button class="arq" data-ir="${id}">${nome(id)}</button>`).join("") || "<p>Nada encontrado.</p>";
+}
+function buscar() { $("#q").value = ""; filtrar(); $("#dlg").showModal(); }
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-ir],[data-fechar],[data-busca]");
+  if (e.target === $("#dlg")) return $("#dlg").close();
+  if (!el) return;
+  if (el.hasAttribute("data-busca")) return buscar();
+  const f = el.getAttribute("data-fechar");
+  if (f) { const i = abas.indexOf(f); abas.splice(i, 1); if (atual === f) atual = abas[Math.max(0, i - 1)]; return desenhar(); }
+  $("#dlg").close(); abrir(el.getAttribute("data-ir"));
+});
+document.addEventListener("keydown", e => {
+  if ((e.ctrlKey || e.metaKey) && (e.key === "o" || e.key === "p")) { e.preventDefault(); if (!$("#dlg").open) buscar(); }
+  else if (e.key === "Enter" && e.target.id === "q") { e.preventDefault(); $("#res [data-ir]")?.click(); }
+  else if (e.key === "Enter" && e.target.closest("svg g")) abrir(e.target.closest("g").dataset.ir);
+});
+$("#q").addEventListener("input", filtrar);
+$("#tema").addEventListener("click", () => document.body.classList.toggle("claro"));
+desenhar();
+</script>
+</body>
+</html>
